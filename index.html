@@ -1,0 +1,3616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>钱从哪里来 · 县域公共经济决策模拟</title>
+<style>
+:root{
+  --paper:#f4f1e9; --paper2:#fbf9f3; --ink:#20211d; --ink2:#4a4c44;
+  --line:#d9d2c2; --line2:#c4bba6;
+  --green:#1f3d2e; --green2:#2f5a45; --red:#8c2b23; --red2:#b04036;
+  --gold:#8a6d2f; --blue:#25456b;
+  --num:"SF Mono","Menlo","Consolas",monospace;
+  --serif:"Songti SC","STSong","Source Han Serif SC","Noto Serif CJK SC",serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:14px;
+  line-height:1.65;
+  background-image:
+    radial-gradient(circle at 20% 10%,rgba(255,255,255,.55),transparent 45%),
+    radial-gradient(circle at 80% 80%,rgba(255,255,255,.4),transparent 40%);
+  background-attachment:fixed;
+}
+button{font-family:inherit;font-size:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select{font-family:inherit;font-size:inherit}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+
+/* ============ 布局 ============ */
+#app{max-width:1180px;margin:0 auto;padding:0 16px 90px}
+.hidden{display:none!important}
+
+/* 顶部 */
+header.top{
+  position:sticky;top:0;z-index:40;
+  background:linear-gradient(180deg,rgba(244,241,233,.98),rgba(244,241,233,.94));
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line2);
+  margin:0 -16px 0;padding:0 16px;
+}
+.top-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px;height:56px}
+.brand{font-family:var(--serif);font-size:19px;font-weight:700;letter-spacing:2px;color:var(--green);white-space:nowrap}
+.brand small{font-family:var(--sans);font-size:11px;letter-spacing:0;color:var(--ink2);font-weight:400;margin-left:6px}
+.top-meta{display:flex;gap:18px;margin-left:auto;align-items:center;flex-wrap:wrap}
+.tm{text-align:right;line-height:1.2}
+.tm b{display:block;font-family:var(--num);font-size:15px;font-weight:600}
+.tm span{font-size:11px;color:var(--ink2)}
+.tm.warn b{color:var(--red)}
+.tm.ok b{color:var(--green2)}
+
+/* 导航 */
+nav.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line2);margin:0 -16px;padding:0 16px;background:var(--paper2);scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{
+  padding:10px 15px;font-size:13.5px;color:var(--ink2);border-bottom:2px solid transparent;
+  white-space:nowrap;transition:.15s;margin-bottom:-1px
+}
+nav.tabs button:hover{color:var(--green)}
+nav.tabs button.on{color:var(--green);border-bottom-color:var(--green);font-weight:600}
+nav.tabs button .badge{display:inline-block;min-width:16px;height:16px;line-height:16px;padding:0 4px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;text-align:center;margin-left:4px;font-family:var(--num)}
+
+/* 卡片 */
+.card{background:var(--paper2);border:1px solid var(--line);border-radius:3px;padding:18px 20px;margin:14px 0;box-shadow:0 1px 0 rgba(0,0,0,.02)}
+.card.flat{background:transparent;border:none;box-shadow:none;padding:0}
+.card-h{display:flex;align-items:baseline;gap:10px;margin:-2px 0 12px}
+.card-h h3{margin:0;font-family:var(--serif);font-size:15.5px;font-weight:700;letter-spacing:.5px}
+.card-h .sub{font-size:11.5px;color:var(--ink2)}
+.card-h .right{margin-left:auto;font-size:12px;color:var(--ink2)}
+
+h1{font-family:var(--serif);font-size:26px;letter-spacing:1px;margin:0 0 6px}
+h2{font-family:var(--serif);font-size:19px;letter-spacing:.5px;margin:0 0 10px}
+h4{margin:0 0 6px;font-size:13.5px;font-weight:600}
+p{margin:0 0 10px}
+.muted{color:var(--ink2)}
+.small{font-size:12px}
+.tiny{font-size:11px}
+.center{text-align:center}
+
+/* 表格 */
+table.tb{width:100%;border-collapse:collapse;font-size:13px}
+table.tb th{text-align:left;font-weight:600;font-size:11.5px;color:var(--ink2);padding:6px 8px;border-bottom:1px solid var(--line2);letter-spacing:.4px}
+table.tb td{padding:7px 8px;border-bottom:1px dotted var(--line)}
+table.tb tr:last-child td{border-bottom:none}
+table.tb td.r,table.tb th.r{text-align:right;font-family:var(--num);font-variant-numeric:tabular-nums}
+table.tb tr.sum td{border-top:1px solid var(--line2);font-weight:600;background:rgba(31,61,46,.03)}
+table.tb tr.sum td.r{color:var(--green)}
+table.tb tr.neg td.r{color:var(--red)}
+
+/* 按钮 */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:8px 16px;border:1px solid var(--line2);border-radius:2px;background:var(--paper2);
+  font-size:13px;transition:.15s;color:var(--ink)
+}
+.btn:hover{border-color:var(--green);color:var(--green)}
+.btn.primary{background:var(--green);border-color:var(--green);color:#f7f4ec}
+.btn.primary:hover{background:var(--green2);border-color:var(--green2);color:#fff}
+.btn.danger{color:var(--red);border-color:#d8b9b3}
+.btn.danger:hover{background:var(--red);color:#fff;border-color:var(--red)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.sm{padding:5px 11px;font-size:12px}
+.btn.block{display:flex;width:100%}
+
+/* 指标条 */
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.meter{border:1px solid var(--line);border-radius:2px;padding:10px 12px;background:var(--paper2)}
+.meter .lb{font-size:11.5px;color:var(--ink2);display:flex;justify-content:space-between;align-items:baseline}
+.meter .vl{font-family:var(--num);font-size:20px;font-weight:600;letter-spacing:-.5px;margin:2px 0 6px}
+.meter .vl small{font-size:11px;font-weight:400;color:var(--ink2);margin-left:3px;font-family:var(--sans)}
+.bar{height:5px;background:#e6e0d2;border-radius:3px;overflow:hidden;position:relative}
+.bar b{position:absolute;top:-3px;width:2px;height:11px;background:#8c2b23;opacity:.5}
+.bar i{display:block;height:100%;border-radius:3px;transition:width .5s}
+
+/* 收支瀑布 */
+.flow{display:flex;flex-direction:column;gap:3px}
+.flow-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;font-size:13px}
+.flow-row .n{display:flex;justify-content:space-between;gap:8px}
+.flow-bar{height:20px;position:relative;background:transparent}
+.flow-bar i{position:absolute;top:0;bottom:0;border-radius:1px}
+
+/* 进度/项目 */
+.proj{border:1px solid var(--line);border-radius:2px;padding:11px 13px;margin-bottom:9px;background:var(--paper2)}
+.proj-top{display:flex;align-items:baseline;gap:8px;margin-bottom:5px}
+.proj-top b{font-size:13.5px}
+.proj-top .tag{font-size:10.5px;padding:1px 6px;border-radius:2px;border:1px solid var(--line2);color:var(--ink2)}
+.proj-meta{font-size:11.5px;color:var(--ink2);display:flex;gap:14px;flex-wrap:wrap}
+.progress{height:6px;background:#e6e0d2;border-radius:3px;overflow:hidden;margin-top:7px}
+.progress i{display:block;height:100%;background:var(--green2);border-radius:3px}
+
+/* 选项卡 */
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{
+  text-align:left;border:1px solid var(--line2);border-radius:2px;padding:12px 14px;background:var(--paper2);
+  transition:.15s;position:relative;display:block;width:100%
+}
+.opt:hover{border-color:var(--green);background:#fff;box-shadow:0 2px 10px rgba(31,61,46,.07)}
+.opt b{display:block;font-size:13.5px;margin-bottom:3px;color:var(--ink)}
+.opt .fx{font-size:11.5px;color:var(--ink2);line-height:1.55}
+.opt .fx em{font-style:normal;font-family:var(--num)}
+.opt .fx .p{color:var(--green2)}
+.opt .fx .n{color:var(--red)}
+.opt[disabled]{opacity:.45;cursor:not-allowed}
+.opt[disabled]:hover{border-color:var(--line2);box-shadow:none;background:var(--paper2)}
+
+/* 理论注脚 */
+.note{
+  border-left:3px solid var(--gold);background:rgba(138,109,47,.055);
+  padding:11px 14px;margin:12px 0 0;font-size:12.5px;line-height:1.75;color:var(--ink2)
+}
+.note b{color:var(--gold);font-weight:600}
+.note .k{font-family:var(--serif);color:var(--ink);font-weight:600}
+
+/* 弹窗 */
+.mask{position:fixed;inset:0;background:rgba(30,28,22,.5);z-index:100;display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(2px)}
+.modal{background:var(--paper2);border:1px solid var(--line2);border-radius:3px;max-width:640px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.28)}
+.modal-h{padding:18px 22px 12px;border-bottom:1px solid var(--line)}
+.modal-h .kicker{font-size:11px;letter-spacing:2px;color:var(--red);margin-bottom:4px}
+.modal-h h2{margin:0;font-size:19px}
+.modal-b{padding:18px 22px}
+.modal-f{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;background:rgba(0,0,0,.015)}
+.modal.wide{max-width:900px}
+.sec-t{font-size:10.5px;letter-spacing:.14em;color:var(--gold);font-weight:700;margin:0 0 6px}
+.tb .sum td{border-top:1px solid var(--line2);font-weight:700}
+
+/* 开局 */
+#start{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:30px 18px}
+.start-box{max-width:620px;width:100%}
+.start-title{text-align:center;margin-bottom:26px}
+.start-title .t{font-family:var(--serif);font-size:42px;letter-spacing:8px;color:var(--green);line-height:1.2}
+.start-title .s{font-size:12.5px;letter-spacing:3px;color:var(--ink2);margin-top:8px}
+.start-title .rule{width:56px;height:2px;background:var(--gold);margin:16px auto}
+.start-lead{font-size:13.5px;line-height:2;color:var(--ink2);text-align:justify;text-indent:2em;margin-bottom:22px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;color:var(--ink2);margin-bottom:5px;letter-spacing:.5px}
+.field input{
+  width:100%;padding:9px 12px;border:1px solid var(--line2);border-radius:2px;background:#fff;
+  font-size:14px;color:var(--ink)
+}
+.field input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(31,61,46,.08)}
+.slots{display:flex;flex-direction:column;gap:9px;margin-top:6px}
+.slot{
+  display:flex;align-items:center;gap:12px;border:1px solid var(--line2);border-radius:2px;
+  padding:11px 14px;background:var(--paper2);text-align:left;transition:.15s;width:100%
+}
+.slot:hover{border-color:var(--green);background:#fff}
+.slot .no{font-family:var(--serif);font-size:18px;color:var(--line2);width:22px}
+.slot .info{flex:1;min-width:0}
+.slot .info b{display:block;font-size:13.5px}
+.slot .info span{font-size:11.5px;color:var(--ink2)}
+.slot.empty .info b{color:var(--ink2);font-weight:400}
+
+/* 日志 */
+.log{max-height:420px;overflow-y:auto;font-size:12.5px}
+.log-i{display:flex;gap:10px;padding:7px 0;border-bottom:1px dotted var(--line)}
+.log-i .t{font-family:var(--num);color:var(--ink2);font-size:11px;white-space:nowrap;padding-top:1px}
+.log-i .c{flex:1}
+.log-i.bad .c{color:#7d2a22}
+.log-i.good .c{color:var(--green2)}
+.log-i.sys .c{color:var(--blue)}
+
+/* 图鉴 */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.cc{border:1px solid var(--line);border-radius:2px;padding:12px 14px;background:var(--paper2);transition:.15s}
+.cc:hover{border-color:var(--gold)}
+.cc .cn{font-family:var(--serif);font-size:14px;font-weight:600;margin-bottom:3px}
+.cc .ce{font-size:10.5px;color:var(--ink2);letter-spacing:.3px;margin-bottom:7px;font-style:italic}
+.cc .cd{font-size:11.5px;line-height:1.7;color:var(--ink2)}
+.cc.lock{opacity:.42}
+.cc.lock .cd{filter:blur(3px);user-select:none}
+
+/* 档案 */
+.fileitem{border-left:3px solid var(--line2);padding:8px 12px;margin-bottom:8px;background:var(--paper2);font-size:12.5px}
+.fileitem.sev3{border-left-color:var(--red)}
+.fileitem.sev2{border-left-color:#b0742c}
+.fileitem.sev1{border-left-color:var(--gold)}
+.fileitem.mild{border-left-color:#8a8f7d}
+.fileitem .fm{font-size:11px;color:var(--ink2);margin-top:2px}
+
+/* 底部操作栏 */
+.dock{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;
+  background:linear-gradient(0deg,rgba(244,241,233,.99),rgba(244,241,233,.96));
+  border-top:1px solid var(--line2);padding:10px 16px;
+  backdrop-filter:blur(8px)
+}
+.dock-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px}
+.dock-info{font-size:12px;color:var(--ink2);line-height:1.4}
+.dock-info b{color:var(--ink);font-size:13px}
+.dock .spacer{flex:1}
+
+/* Netlify 免费站点会往页面右下角注入一个 "Powered by Netlify" 徽标，
+   它和底部操作栏重叠，手机上正好压在「下月」按钮上。以下规则把它移出可视区。 */
+/* Netlify 的徽标建在 srcdoc iframe 里（id=nl-badge-frame / nl-hud-frame，
+   z-index 2147483645），CSS 进不去它的内部，但可以把整个 iframe 从布局里拿掉。 */
+#nl-badge-frame,#nl-hud-frame,
+#netlify-badge,.netlify-badge,[class*="netlify-badge"],[id*="netlify-badge"],
+iframe[srcdoc][title*="Netlify"],
+a[href^="https://www.netlify.com"]{
+  display:none!important;visibility:hidden!important;opacity:0!important;
+  pointer-events:none!important;clip-path:inset(100%)!important
+}
+
+/* 议程选择 */
+.agenda{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.ag{border:1px solid var(--line2);border-radius:2px;padding:11px 13px;background:var(--paper2);text-align:left;transition:.15s;height:100%}
+.ag:hover{border-color:var(--green);background:#fff}
+.ag.on{border-color:var(--green);background:rgba(31,61,46,.06);box-shadow:inset 0 0 0 1px var(--green)}
+.ag b{display:block;font-size:13px;margin-bottom:3px}
+.ag span{font-size:11px;color:var(--ink2);line-height:1.5;display:block}
+.ag .cat{font-size:10px;color:var(--gold);letter-spacing:.5px;margin-bottom:3px}
+
+/* 预算调整 */
+.slider-row{display:grid;grid-template-columns:120px 1fr 88px;gap:12px;align-items:center;margin-bottom:12px}
+.slider-row label{font-size:12.5px}
+.slider-row input[type=range]{width:100%;accent-color:var(--green)}
+.slider-row .v{font-family:var(--num);font-size:13px;text-align:right}
+
+/* 年终报告 */
+.report-h{text-align:center;padding:10px 0 18px;border-bottom:1px solid var(--line2);margin-bottom:18px}
+.report-h .r1{font-family:var(--serif);font-size:22px;letter-spacing:3px}
+.report-h .r2{font-size:11.5px;color:var(--ink2);letter-spacing:2px;margin-top:5px}
+.grade{display:flex;gap:12px;justify-content:center;margin:16px 0}
+.gcard{border:1px solid var(--line2);border-radius:2px;padding:10px 18px;text-align:center;min-width:96px}
+.gcard .gl{font-size:10.5px;color:var(--ink2)}
+.gcard .gv{font-family:var(--serif);font-size:26px;font-weight:700;line-height:1.3}
+.gcard .gd{font-size:10.5px;color:var(--ink2)}
+
+/* 提示条 */
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:200;background:var(--ink);color:#f6f3ea;padding:9px 18px;border-radius:2px;font-size:12.5px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw}
+.toast.on{opacity:1;bottom:92px}
+
+/* 响应 */
+@media(max-width:720px){
+  .top-in{height:auto;padding:8px 0;flex-wrap:wrap;gap:8px}
+  .top-meta{gap:12px;width:100%;margin-left:0}
+  .tm b{font-size:13px}
+  .brand{font-size:16px}
+  .brand small{display:none}
+  .start-title .t{font-size:32px;letter-spacing:5px}
+  .slider-row{grid-template-columns:90px 1fr 70px;gap:8px}
+  .dock-info{display:none}
+
+  /* —— 手机端 —— */
+  .wrap{padding:10px 10px 0}
+  .card{padding:12px 13px;margin-bottom:10px}
+  .card-h h3{font-size:14.5px}
+  .card-h .sub{font-size:11px}
+  .two-col{grid-template-columns:1fr !important;gap:14px !important}
+  .cards{grid-template-columns:1fr 1fr;gap:8px}
+  .meter{padding:9px 10px}
+  .meter .k{font-size:10.5px}
+  .meter .v{font-size:20px}
+  .agenda{grid-template-columns:1fr;gap:8px}
+  .ag{padding:10px 12px}
+  .ag .t{font-size:13.5px}
+  .ag .d{font-size:11.5px}
+  .ag .cat{font-size:10px}
+  .tabs{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs a{padding:9px 11px;font-size:13px;white-space:nowrap}
+  .tb{font-size:12px}
+  .tb td,.tb th{padding:6px 4px}
+  .tb .r{padding-left:6px}
+  body{overflow-x:hidden}
+  .tb{table-layout:auto;width:100%;white-space:normal}
+  .tb td,.tb th{padding:6px 3px;font-size:11.5px;line-height:1.45;word-break:break-word;vertical-align:top}
+  .tb td.r,.tb th.r{text-align:right;white-space:nowrap;width:1%;padding-left:8px}
+  .tb td:first-child,.tb th:first-child{width:auto;white-space:normal}
+  .tb .bar{min-width:56px}
+
+  /* 项目列表 → 卡片 */
+  .proj-tb,.proj-tb tbody,.proj-tb tr,.proj-tb td{display:block;width:auto;white-space:normal}
+  .proj-tb .prow-h{display:none}
+  .proj-tb tr{border:1px solid var(--line2);border-radius:4px;padding:10px 12px;margin-bottom:9px;background:var(--paper2)}
+  .proj-tb td{padding:0;border:none;text-align:left !important;width:auto !important}
+  .proj-tb td:first-child{margin-bottom:7px}
+  .proj-tb td.num{display:inline-block;margin:0 10px 3px 0;font-size:12px;color:var(--ink)}
+  .proj-tb td.num::before{content:attr(data-l);color:var(--ink3);font-size:10.5px;margin-right:3px}
+  .proj-tb td.act{display:block;margin-top:7px}
+  .proj-tb td.act .btn{width:100%}
+  .top-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;width:100%}
+  .top-meta .tm:first-child{grid-column:1/-1;text-align:center}
+  .m-hide{display:none !important}
+  .tm{min-width:0;overflow:hidden}
+  .tm b{font-size:13px}
+  .tm .l{font-size:9.5px;line-height:1.2;white-space:normal}
+  .modal{width:calc(100% - 16px);max-width:520px;max-height:90vh}
+  .modal.wide{max-width:520px}
+  .modal-b{padding:14px 14px 16px;font-size:13px}
+  .modal-h{padding:13px 14px 10px}
+  .modal-h h2{font-size:17px}
+  .opt{padding:10px 11px}
+  .opt .t{font-size:13.5px}
+  .opt .d{font-size:12px}
+  .opt .fx{font-size:11px}
+  .dock{padding:8px 10px 10px}
+  .dock-in{padding-right:4px}
+  .dock .btn{padding:8px 11px;font-size:12.5px}
+  .note{font-size:12px;padding:9px 11px}
+  .sec-t{font-size:12px}
+  .toast{bottom:70px;font-size:12px;max-width:92vw}
+}
+@media(max-width:420px){
+  .cards{grid-template-columns:1fr}
+  .meter .v{font-size:19px}
+}
+</style>
+</head>
+<body>
+
+<!-- ========== 开局 ========== -->
+<div id="start">
+  <div class="start-box">
+    <div class="start-title">
+      <div class="t">钱从哪里来</div>
+      <div class="rule"></div>
+      <div class="s">县域公共经济决策模拟</div>
+    </div>
+    <p class="start-lead">你是副县长，分管财政。全县一年的钱，先保工资、保运转、保基本民生，剩下的才是项目。账上现在有多少，你清楚；明年能收多少，你不清楚。<br>十二个月，一本账。你要在"钱不够"的约束下，回答公共经济学的第一个问题：<b>什么该由财政出，出多少，向谁收。</b></p>
+
+    <div class="field">
+      <label>你的姓名</label>
+      <input id="in-name" maxlength="8" placeholder="请输入姓名（1–6 字）" value="">
+    </div>
+    <div class="field">
+      <label>任职县名</label>
+      <input id="in-place" maxlength="6" placeholder="例如：青川县" value="青川县">
+    </div>
+
+    <div style="margin:22px 0 8px;font-size:12px;color:var(--ink2);letter-spacing:1px">存档</div>
+    <div class="slots" id="slots"></div>
+
+    <div style="margin-top:18px;display:flex;gap:10px">
+      <button class="btn primary" style="flex:1" id="btn-new">新建一局</button>
+    </div>
+    <div class="tiny muted center" style="margin-top:16px;line-height:1.8">
+      进度自动保存在本机浏览器。三名同学共用一台电脑时，各用各的存档位。<br>
+      本作为教学模拟，所有地名、人物、数据均为虚构。
+    </div>
+  </div>
+</div>
+
+<!-- ========== 主界面 ========== -->
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="top-in">
+      <div class="brand">钱从哪里来<small>县域公共经济决策模拟</small></div>
+      <div class="top-meta" id="topmeta"></div>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </header>
+  <main id="main"></main>
+</div>
+
+<div class="dock hidden" id="dock">
+  <div class="dock-in">
+    <div class="dock-info" id="dockinfo"></div>
+    <div class="spacer"></div>
+    <button class="btn" id="btn-help">说明</button>
+    <button class="btn" id="btn-save">保存</button>
+    <button class="btn primary" id="btn-next">下 月</button>
+  </div>
+</div>
+
+<div class="mask hidden" id="modalwrap"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* =====================================================================
+   钱从哪里来 · 县域公共经济决策模拟
+   第一幕：副县长（分管财政）· 12 个月
+   ---------------------------------------------------------------------
+   设计原则：
+   1. 一切数字都要能对上账：收入 - 支出 - 付息 = 净流量。
+   2. 一切决策都要动两本以上的账，且方向相反。
+   3. 一切机制都要有财政学名字，且能在注脚里讲清楚。
+   ===================================================================== */
+
+/* ---------------- 基础常量 ---------------- */
+const POP = 38;              // 万人
+const STAFF0 = 9000;         // 财政供养人员
+const WAGE_STD = 0.85;       // 人均月工资（万元）
+const OPS_BASE = 3000;       // 月运转经费基数（万元）
+const LIVE_STD = 220;        // 人均月基本民生（元）→ 万元/万人
+const OTHER_BASE = 5500;     // 月专项业务与对下转移支出（可压减，万元）
+const GDP0 = 2600000;
+/* 税基口径：县域 GDP（万元）。地方综合税负约 6.1%，即每 1 亿元税基年产税约 611 万元。
+   旧版把税基当成"月税收当量"（100 万税基→94 万税），口径失真，已重标。 */
+const TAXB0 = 2475000;
+const TAX_RATE = 0.00509;
+/* 月度季节因子：全年平均为 1，只改变入库节奏不改变全年总量
+   企业所得税按季预缴（3/6/9/12 月高）；房产税半年征（5/11 月）；增值税随申报期小幅波动 */
+const SEASON = [
+  {vat:1.00,cit:0.75,pit:1,prop:0.65,other:1.00},
+  {vat:1.03,cit:0.75,pit:1,prop:0.65,other:1.02},
+  {vat:1.02,cit:1.50,pit:1,prop:0.65,other:1.00},
+  {vat:0.98,cit:0.75,pit:1,prop:0.65,other:0.99},
+  {vat:1.00,cit:0.75,pit:1,prop:2.75,other:1.00},
+  {vat:1.04,cit:1.50,pit:1,prop:0.65,other:1.03},
+  {vat:1.01,cit:0.75,pit:1,prop:0.65,other:1.01},
+  {vat:0.97,cit:0.75,pit:1,prop:0.65,other:0.98},
+  {vat:0.99,cit:1.50,pit:1,prop:0.65,other:1.00},
+  {vat:1.03,cit:0.75,pit:1,prop:0.65,other:1.02},
+  {vat:1.02,cit:0.75,pit:1,prop:2.75,other:1.04},
+  {vat:0.91,cit:1.50,pit:1,prop:0.65,other:0.91}
+];        // 地区生产总值（万元）= 260 亿
+
+const SAVE_PREFIX = 'cqll_v1_slot_';
+const SLOT_N = 3;
+
+const clamp = (v, a, b) => { const n = Number.isFinite(v) ? v : a; return Math.max(a, Math.min(b, n)); };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const fmt = v => {
+  const n = Math.round(v);
+  const s = Math.abs(n).toLocaleString('en-US');
+  return (n < 0 ? '-' : '') + s;
+};
+const fmtW = v => fmt(v) + ' 万';
+const fmtPct = v => (v * 100).toFixed(1) + '%';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------------- 支出项目库 ----------------
+   cat: 支出功能分类
+   cost: 总投资（万元）  months: 工期
+   mnt: 建成后年维护费（万元）
+   kind: gen=一般公共预算  fund=政府性基金（土地）  bond=可申专项债  ppp=可做PPP
+   out: 产出维度 {edu, med, road, env, ...} 增量
+   gov: 需要的政府购买/人员
+*/
+const PROJ = {
+  /* ---- 公益型：只有支出，产出是公共服务与满意度 ---- */
+  school:  {n:'县城新区初中',      cat:'教育', cost:9800, months:10, mnt:430, kind:'bond', out:{edu:20}, fin:'公益', d:'新建 48 班规模初中，新增 2,400 个学位，缓解新区入学压力。'},
+  primary: {n:'中心小学改扩建',    cat:'教育', cost:3800, months:7,  mnt:170, kind:'gen',  out:{edu:13}, fin:'公益', d:'加建教学楼、改造危旧校舍，新增 1,500 个学位。'},
+  kinder:  {n:'公办幼儿园（3所）', cat:'教育', cost:2800, months:6,  mnt:190, kind:'gen',  out:{edu:10}, fin:'公益', d:'新增 1,200 个普惠性学位。'},
+  dig:     {n:'学位挖潜（租赁改造）',cat:'教育', cost:2200, months:4,  mnt:150, kind:'gen',  out:{edu:10}, fin:'公益', d:'改造闲置办公楼与老校区、租用社会场地，4 个月见效 1,200 个学位——便宜、快，但租金是长期刚性支出。'},
+  hosp:    {n:'县医院住院楼',      cat:'卫健', cost:14500,months:16, mnt:720, kind:'bond', out:{med:24}, fin:'公益', d:'新增 600 张床位，改善县域就诊条件。'},
+  clinic:  {n:'乡镇卫生院标准化',  cat:'卫健', cost:3200, months:8,  mnt:230, kind:'gen',  out:{med:10}, fin:'公益', d:'改造 12 个乡镇卫生院，新增 900 张床位。'},
+  chs:     {n:'社区卫生服务中心',  cat:'卫健', cost:1800, months:6,  mnt:140, kind:'gen',  out:{med:3},  fin:'公益', d:'在城区新建 2 个社区卫生服务中心，新增 250 张床位与门诊能力。'},
+  elder:   {n:'县级养老服务中心',  cat:'民生', cost:4200, months:10, mnt:180, kind:'gen',  out:{old:1},  fin:'公益', d:'新增 300 张护理型床位，优先保障失能、半失能老人。'},
+  road:    {n:'国道绕城段',        cat:'交通', cost:15600,months:18, mnt:380, kind:'bond', out:{road:18},fin:'公益', d:'缓解城区过境交通压力。'},
+  ruralroad:{n:'四好农村路',       cat:'交通', cost:4200, months:9,  mnt:150, kind:'gen',  out:{road:9}, fin:'公益', d:'新建改造农村公路 86 公里。'},
+  water:   {n:'城乡供水一体化',    cat:'水利', cost:6400, months:12, mnt:290, kind:'bond', out:{water:12},ret:120,retKind:'gen',fin:'准经营',d:'解决 6 个乡镇供水不稳定问题，水费可覆盖部分运营成本。'},
+  sewer:   {n:'县城雨污分流',      cat:'城建', cost:7400, months:14, mnt:330, kind:'bond', out:{env:11}, fin:'公益', d:'改造管网 42 公里，减少溢流污染。'},
+  park:    {n:'滨河公园',          cat:'城建', cost:2800, months:8,  mnt:190, kind:'gen',  out:{env:6,culture:4}, fin:'公益', d:'新增公共绿地 21 公顷。'},
+  agri:    {n:'高标准农田',        cat:'农业', cost:5200, months:10, mnt:120, kind:'gen',  out:{agri:14},fin:'公益', d:'建设 4 万亩高标准农田，提升亩产与农民收入。'},
+  elpark2: {n:'社区嵌入式养老',    cat:'民政', cost:2200, months:7,  mnt:240, kind:'gen',  out:{social:6},ret:150,retKind:'gen',fin:'准经营',d:'新增 300 张护理型床位，床位费形成部分收入。'},
+  culture: {n:'县文化中心',        cat:'文旅', cost:6800, months:12, mnt:350, kind:'fund', out:{culture:9}, fin:'公益', d:'图书馆、文化馆、非遗展厅合建，日常运维靠财政。'},
+  village: {n:'和美乡村示范片',    cat:'农业', cost:3400, months:9,  mnt:110, kind:'gen',  out:{agri:6,env:4}, fin:'公益', d:'整治 8 个行政村人居环境。'},
+  digital: {n:'政务云与数据中台',  cat:'政务', cost:3600, months:7,  mnt:480, kind:'gen',  out:{gov:8},  fin:'公益', d:'打通 18 个部门业务系统，长期节支但当年是纯投入。'},
+
+  /* ---- 经营性：建成后有现金流、有税收，可以算回收期 ---- */
+  industry:{n:'标准厂房（一期）',  cat:'产业', cost:9800, months:12, mnt:260, kind:'fund', out:{ind:10}, ret:1120, retKind:'fund', tax:430, lag:6, fin:'经营', d:'建 12 万平方米标准厂房出租给招商企业，租金进基金账。'},
+  park2:   {n:'产业园二期',        cat:'产业', cost:12400,months:14, mnt:330, kind:'fund', out:{ind:14}, ret:1580, retKind:'fund', tax:620, lag:8, fin:'经营', d:'一期满租后扩园，配套宿舍与共享食堂。'},
+  cold:    {n:'冷链物流园',        cat:'产业', cost:7600, months:11, mnt:220, kind:'fund', out:{ind:9},  ret:930,  retKind:'fund', tax:300, lag:6, fin:'经营', d:'服务本地果蔬与生猪外运，冷库租金+分拣服务费。'},
+  market:  {n:'农贸市场改造',      cat:'城建', cost:3200, months:7,  mnt:120, kind:'fund', out:{social:4},ret:410,  retKind:'fund', tax:130, lag:4, fin:'经营', d:'摊位租金与物业管理费，兼改善"菜篮子"。'},
+  parking: {n:'城区智慧停车',      cat:'城建', cost:2600, months:6,  mnt:90,  kind:'fund', out:{road:3},  ret:390,  retKind:'fund', tax:70,  lag:3, fin:'经营', d:'路侧泊位与两座立体车库，停车费分成。'},
+  charge:  {n:'充电桩网络',        cat:'城建', cost:3100, months:6,  mnt:70,  kind:'fund', out:{env:3},   ret:370,  retKind:'fund', tax:50,  lag:3, fin:'经营', d:'城区 240 个快充桩，与运营商分成。'},
+  solar:   {n:'屋顶分布式光伏',    cat:'能源', cost:5600, months:9,  mnt:60,  kind:'fund', out:{env:5},   ret:620,  retKind:'fund', tax:0,   lag:2, fin:'经营', d:'公共建筑与厂房屋顶装机 28 兆瓦，发电收益进基金账。'},
+  quarry:  {n:'砂石资源规范开采',  cat:'资源', cost:2200, months:5,  mnt:40,  kind:'fund', out:{},        ret:540,  retKind:'gen',  tax:320, lag:2, fin:'经营', d:'国企持证开采，资源税+国企利润上缴。环境压力大，群众意见大。', envCost:1.2},
+  tourism: {n:'文旅街区',          cat:'文旅', cost:8800, months:12, mnt:280, kind:'fund', out:{culture:8},ret:840, retKind:'fund', tax:360, lag:10,fin:'经营', d:'老街改造+民宿集群，租金与经营税收。'},
+  voc:     {n:'职教中心（产教融合）',cat:'教育',cost:6800, months:12, mnt:250, kind:'bond', out:{edu:6}, ret:280, retKind:'gen', tax:390, lag:12, fin:'准经营', d:'与企业合办订单班，培训收费+企业落地税收。'},
+  detect:  {n:'检验检测中心',      cat:'产业', cost:3400, months:8,  mnt:110, kind:'fund', out:{ind:4},  ret:340,  retKind:'fund', tax:110, lag:5, fin:'经营', d:'食品与建材检测，按项目收费。'},
+  slaughter:{n:'定点屠宰与中央厨房',cat:'农业',cost:4200, months:8,  mnt:140, kind:'fund', out:{agri:5}, ret:470,  retKind:'fund', tax:160, lag:5, fin:'经营', d:'集中屠宰与净菜加工，国企运营、按量收费。'}
+};
+
+/* ---------------- 概念图鉴 ---------------- */
+const CONCEPT = {
+  public_good:{n:'公共品', e:'Public Goods',
+    d:'具有非排他性和非竞争性的物品。国防、路灯、防疫是典型；教育、医疗接近"准公共品"。市场供给不足，因为无法排除免费搭车者，故须财政介入。'},
+  free_rider:{n:'免费搭车', e:'Free Rider',
+    d:'不付费也能消费，于是没人愿意付费。这是公共品市场失灵的根本原因，也是"一事一议"常常议不成的原因。'},
+  samuelson:{n:'萨缪尔森条件', e:'Samuelson Condition',
+    d:'公共品最优供给量满足 ΣMB = MC，即所有人边际收益之和等于边际成本。难点在于：偏好无法显示，MB 测不出来。基层只能拿"缺口""信访量"当代理变量。'},
+  oates:{n:'奥茨分权定理', e:'Oates’ Theorem',
+    d:'公共品由最贴近受益范围的那级政府提供，效率最高。这是"属地管理"的理论依据，也是"事权与支出责任划分"的起点。'},
+  fiscal_gap:{n:'财政缺口', e:'Fiscal Gap',
+    d:'自有收入与支出责任之间的差额。分税制后，财权上收、事权下移，缺口靠转移支付和土地出让填补——这是理解县域财政的第一把钥匙。'},
+  flypaper:{n:'粘蝇纸效应', e:'Flypaper Effect',
+    d:'上级转移支付 1 元带来的地方支出，明显大于本地自有收入增加 1 元带来的支出。钱"粘"在了政府手里，不容易落到居民手上。'},
+  matching:{n:'配套资金', e:'Matching Grant',
+    d:'专项转移支付常要求地方按比例配套。对穷县而言，配套款本身构成新的财政压力，"跑项目"跑来的可能是负担。'},
+  tax_competition:{n:'税收竞争', e:'Tax Competition',
+    d:'地方政府为争夺税基而竞相降低实际税负（减免、返还、补贴）。个体理性导致集体竞次（race to the bottom），税基侵蚀、公共服务供给不足。'},
+  tax_base:{n:'税基侵蚀', e:'Tax Base Erosion',
+    d:'通过注册地迁移、关联交易、财政返还等方式，让税收"落户"却不"落地"。账面数字好看，实际就业和产出没增加。'},
+  externality:{n:'外部性', e:'Externality',
+    d:'一项活动的成本或收益不由决策者承担。污染是负外部性，防疫是正外部性。矫正手段：庇古税、补贴、排污权、管制。'},
+  pigou:{n:'庇古税', e:'Pigouvian Tax',
+    d:'按边际外部成本征税，使私人成本等于社会成本。设计难点：外部成本难以货币化，税率定高了伤产业，定低了没效果。'},
+  land_finance:{n:'土地财政', e:'Land Finance',
+    d:'政府性基金收入的主要来源。一次性出让 40–70 年使用权，换取当期收入——本质是"卖未来的租金"。不可持续，且推高房价、挤压制造业。'},
+  two_budgets:{n:'四本账', e:'Four Budgets',
+    d:'一般公共预算、政府性基金预算、国有资本经营预算、社会保险基金预算。四本账相对独立，调入调出有法定程序，不是"一个钱包"。'},
+  soft_budget:{n:'预算软约束', e:'Soft Budget Constraint',
+    d:'预期上级会兜底，于是过度举债、盲目扩张。融资平台是典型：借的时候不想还，还不上时等救助。'},
+  moral_hazard:{n:'道德风险', e:'Moral Hazard',
+    d:'有了保险或兜底，行为变得更冒险。隐性债务之所以屡禁不止，是因为"举债的收益归本届，风险归下届和上级"。'},
+  debt_sustain:{n:'债务可持续条件', e:'Debt Sustainability',
+    d:'债务率稳定的条件是：名义增长率 ≥ 利率，且保持基本盈余。若 r > g，债务会自我膨胀，只能靠压缩支出或变现资产。'},
+  fiscal_illusion:{n:'财政幻觉', e:'Fiscal Illusion',
+    d:'纳税人低估公共服务的真实成本，因为大部分税是间接税、代扣代缴，感知弱。于是倾向于要更多服务、反对加税。'},
+  tibout:{n:'蒂布特模型', e:'Tiebout Model',
+    d:'居民"用脚投票"，选择税负与公共服务组合最优的社区。前提：自由迁移、充分信息、足够多的辖区——现实中都不完全成立。'},
+  fiscal_capacity:{n:'财政承受能力', e:'Fiscal Capacity',
+    d:'PPP 项目一般公共预算支出责任，不得超过当年一般公共预算支出的 10%。这是硬约束，超了项目就落不了地。'},
+  performance:{n:'预算绩效管理', e:'Performance Budgeting',
+    d:'钱花出去要问效果。"花钱必问效、无效必问责"。难点：公共产出难以货币化，指标容易变成填表。'},
+  rigidity:{n:'支出刚性', e:'Expenditure Rigidity',
+    d:'工资、运转、民生、付息一旦定下来就降不下去。刚性支出占比越高，可调剂的空间越小，财政越"死"。'},
+  sanbao:{n:'三保', e:'Three Guarantees',
+    d:'保基本民生、保工资、保运转。这是县级财政的底线，也是"六稳六保"的底层。三保出缺口，一切免谈。'},
+  transfer_dependency:{n:'转移支付依赖', e:'Transfer Dependency',
+    d:'转移支付占支出的比重。比例过高，地方财政自主性弱，"跑部钱进"成为主要工作；比例过低，穷县活不下去。'},
+  budget_exec:{n:'预算执行率', e:'Budget Execution Rate',
+    d:'实际支出/年初预算。执行率低被问责，于是年底突击花钱——这是预算制度激励扭曲的经典案例。'},
+  non_tax:{n:'非税收入', e:'Non-tax Revenue',
+    d:'行政事业性收费、罚没收入、国有资源有偿使用收入。来得快、可操作，但过头会恶化营商环境，是"竭泽而渔"。'},
+  vertical_transfer:{n:'纵向转移支付', e:'Vertical Transfer',
+    d:'上级对下级的转移支付。一般性转移支付不指定用途（保基本），专项转移支付指定用途（办事）。前者给自主权，后者给控制权。'},
+  equalization:{n:'均等化', e:'Equalization',
+    d:'让不同地区居民享受大体相当的公共服务。靠一般性转移支付实现。衡量指标：人均财政支出差异、公共服务覆盖率差异。'},
+  ppp:{n:'政府和社会资本合作', e:'PPP',
+    d:'政府与社会资本合作提供公共品。好处是缓解当期出资压力，风险是把直接债务变成长期支出责任，隐蔽性更强。'},
+  government_purchase:{n:'政府购买服务', e:'Government Purchase',
+    d:'政府"掏钱买服务"而非"自己养人办事"。理论上更有效率，实际取决于市场发育程度和合同管理能力。'}
+};
+
+/* ---------------- 月度议程（三选一） ---------------- */
+const AGENDA = {
+  province:{n:'跑省厅', cat:'收入', d:'每年有两个月，省财政厅的竞争性专项盘子会动。撞上了才有戏，撞不上就是白跑一趟——差旅、接待都自己出。',
+    fn:()=>{
+      const pv = ensureProv();
+      const cost = Math.round(rnd(1,3));
+      addEx('跑省厅 · 差旅与接待', -cost, 'cash');
+      const inWin = pv.slots.indexOf(S.month) >= 0 && pv.hits < 2;
+      if(!inWin){
+        S.politics.rep -= 1.2;
+        const why = pv.hits >= 2
+          ? '今年的盘子你已经拿到两次了，再去也没有额外的份额'
+          : '处里说"材料放下吧，有消息通知你"——这个月不是时候';
+        S.log.unshift({m:S.month, t:`跑了一趟省厅，差旅和接待花了 ${fmtW(cost)}。${why}。`, c:'bad'});
+        return `白跑一趟，花了 ${cost} 万`;
+      }
+      unlock('equalization'); unlock('vertical_transfer');
+      const hit = Math.random() < clamp(0.72 + (S.projects.some(p=>!p.done)?0.08:0) + (S.politics.rep>=55?0.05:0), 0.1, 0.95);
+      if(!hit){
+        S.log.unshift({m:S.month, t:`盘子确实在动，但竞争太激烈——材料收下了，"统筹研究"就是没有下文。差旅花了 ${fmtW(cost)}。`, c:''});
+        return '材料收下，没有下文';
+      }
+      if(pv.pool <= 300){
+        S.politics.rep -= 0.8;
+        S.log.unshift({m:S.month, t:`盘子已经分完，"明年早点来"。这一趟白跑，还花了 ${fmtW(cost)}。`, c:'bad'});
+        return '盘子空了';
+      }
+      const cut = pv.hits === 0 ? 1 : 0.62;
+      let g = rnd(1200,2600) * cut;
+      if(S.projects.some(p=>!p.done)) g *= 1.15;
+      g = Math.round(Math.min(pv.pool, g)/100)*100;
+      pv.pool -= g; pv.hits++;
+      addEx('争取到竞争性专项', g, 'cash');
+      S.log.unshift({m:S.month, t:`撞上了盘子启动的月份。争取到竞争性专项 ${fmtW(g)}（差旅花了 ${fmtW(cost)}）。省里今年的盘子还剩 ${fmtW(Math.max(0,pv.pool))}，本年还能再拿 ${Math.max(0,2-pv.hits)} 次。`, c:'good'});
+      return `争到 ${g} 万`;
+    }},
+  attract:{n:'外出招商', cat:'收入', d:'带队去沿海谈项目。有可能真签下来，也可能只是几张意向书——谈得越多，边际效果越弱。',
+    fn:()=>{
+      const cost = Math.round(rnd(3,9)); addEx('外出招商 · 差旅接待', -cost);
+      if(!S.att || S.att.y !== S.year) S.att = {y:S.year, n:0, miss:S.att?S.att.miss||0:0};
+      S.att.n++;
+      let p = 0.42 + (S.ind.warm||0)*0.015 - (S.att.n-1)*0.10 + (S.att.miss||0)*0.05;
+      if(S.projects.some(x=>x.done && (x.id==='industry'||x.id==='park2'||x.id==='cold'))) p += 0.12;
+      p = clamp(p, 0.05, 0.85);
+      if(Math.random() < p){
+        const tax = Math.round(rnd(900,2600)/100)*100;         // 达产后年新增地方税收（万元）
+        const tb  = Math.round(tax/(TAX_RATE*12)/100)*100;      // 反推需要多少税基（万元）
+
+        S.taxBase += tb; S.ind.warm = clamp(S.ind.warm + 1.2, 0, 100);
+        S.ind.sentiment = clamp(S.ind.sentiment + 3, 0, 100);
+        S.politics.dev += 3; S.att.miss = 0;
+        S.log.unshift({m:S.month, t:`招商签约落地：一个新项目入驻，达产后每年新增税收约 ${fmtW(tax)}（税基 +${(tb/10000).toFixed(1)} 亿元，折合每月多收约 ${fmtW(tax/12)}）。差旅接待 ${fmtW(cost)}。`, c:'good'});
+        unlock('tax_competition');
+        return `签约落地 · 年增税 ${fmtW(tax)}（税基 +${(tb/10000).toFixed(1)} 亿）`;
+      }
+      S.att.miss = (S.att.miss||0) + 1;
+      const intent = Math.round(rnd(3000,9000)/100)*100;   // 意向阶段只留下很小的税基
+      S.taxBase += intent; S.politics.dev += 1;
+      S.log.unshift({m:S.month, t:`招商团出去一周，差旅接待 ${fmtW(cost)}，签了三份框架协议，没有实质落地。今年第 ${S.att.n} 次，越谈越难谈。`, c:''});
+      return '只签了意向书';
+    }},
+  genFromFund:{n:'基金调入一般预算', cat:'收入',
+    d:'把政府性基金（土地出让）的钱调入一般公共预算，用来发工资、保民生。要走人大批准，审计也会问用途。一年只办一次，最多调 8,000 万。',
+    fn:()=>{
+      if(S.genFromFundY === S.year) return '今年已经调过一次了，再调要重新报人大。';
+      if(S.fund < 2000) return `基金账只剩 ${fmtW(S.fund)}，调不动。`;
+      const amt = Math.max(1000, Math.min(Math.round((S.fund-1000)/100)*100, 8000));
+      addEx('土地出让收入调入一般公共预算', amt, 'cash');
+      addEx('土地出让收入调入（基金账减少）', -amt, 'fund');
+      S.genFromFundY = S.year;
+      S.politics.rep -= 1.2; S.politics.dev -= 1;
+      unlock('two_budgets');
+      S.log.unshift({m:S.month, t:`从政府性基金调入一般公共预算 ${fmtW(amt)}：报人大批准、说明用途，钱到账了，但基金账也薄了 ${fmtW(amt)}，明年能调的空间更小。`, c:''});
+      return `调入 ${fmtW(amt)}（基金账 → 一般预算）`;
+    }},
+  collect:{n:'税收征管攻坚', cat:'收入', d:'清理欠税、核对税基。能收回钱，但企业会有意见。',
+    fn:()=>{ const t0 = taxMonth(); const g = (t0.vat+t0.cit+t0.pit) * rnd(0.06,0.14); addEx('清缴欠税入库', g); S.ind.sentiment -= 4;
+      S.log.unshift({m:S.month, t:`清缴欠税 ${fmtW(g)}。几家规模企业被约谈，园区里有怨气。`, c:'good'}); return `清缴 ${fmtW(g)}`; }},
+  nontax:{n:'非税收入冲刺', cat:'收入', d:'罚没、收费、国有资产有偿使用——来钱快，但会伤营商环境，而且越用越不灵。',
+    fn:()=>{
+      S.fiscal.nonTaxRuns = (S.fiscal.nonTaxRuns||0) + 1;
+      const n = S.fiscal.nonTaxRuns;
+      const g = Math.round(rnd(900,2100) * Math.max(0.28, Math.pow(0.62, n-1))/100)*100;
+      addEx('非税收入（罚没收费）', g);
+      S.ind.sentiment -= 6 + 3*n; S.politics.rep -= 1.5; S.fiscal.nonTaxPush += 1;
+      S.log.unshift({m:S.month, t:`非税收入入库 ${fmtW(g)}。${n>1?'这是今年第 '+n+' 次，底下的执法队已经"没得罚了"，企业怨气在积累。':'交警、城管、市场监管的罚没款明显增加，有企业反映"检查变多了"。'}`, c:'bad'});
+      unlock('non_tax'); return `入库 ${fmtW(g)}`;
+    }},
+  cut:{n:'压减一般性支出', cat:'支出', d:'压"三公"经费、会议费、培训费。省钱，但得罪人。',
+    fn:()=>{ const g = OPS_BASE*rnd(0.08,0.16); addEx('压减一般性支出', g); S.politics.unity -= 3.5;
+      S.log.unshift({m:S.month, t:`压减一般性支出 ${fmtW(g)}。各局办的年度会议和培训计划被砍掉一半。`, c:''}); return `压减 ${fmtW(g)}`; }},
+  idle:{n:'清理存量资金', cat:'支出', d:'把各部门趴在账上两年以上的钱收回来。能收回来的钱每年就那么多，越清越难。',
+    fn:()=>{
+      if(S.idleLeft === undefined) S.idleLeft = 8000;
+      if(S.idleLeft < 200){
+        S.log.unshift({m:S.month, t:`存量资金专项清理第三轮，只剩 ${fmtW(S.idleLeft)} 的零头。部门都把账做平了，能趴的钱已经趴不住了。`, c:'bad'});
+        return '已无可清理';
+      }
+      const g = Math.round(Math.min(S.idleLeft, rnd(1200,2800))/100)*100;
+      S.idleLeft -= g;
+      addEx('收回部门存量资金', g); S.politics.unity -= 2; S.fiscal.idleCleared += g;
+      S.log.unshift({m:S.month, t:`收回部门存量资金 ${fmtW(g)}。有三个局刚立项的项目被抽走了钱。`, c:'good'});
+      return `收回 ${fmtW(g)}`;
+    }},
+  asset:{n:'盘活国有资产', cat:'收入', d:'处置闲置房产、设备、股权。一次性收入，家底有限（初始 2.4 亿），一年最多处置两次，卖完就没了。',
+    fn:()=>{
+      if(S.assetLeft === undefined) S.assetLeft = 24000;
+      const Y = S.year;
+      if(!S.assetN || S.assetN.y !== Y) S.assetN = {y:Y, n:0};
+      if(S.assetN.n >= 2){
+        S.politics.rep -= 0.8;
+        S.log.unshift({m:S.month, t:`今年已经处置过两次国有资产了。再动就得上市政府常务会，国资、审计、纪检都会盯着问："怎么每年都在卖家当？"`, c:'bad'});
+        return '一年只能动两次';
+      }
+      if(S.assetLeft < 300){
+        S.log.unshift({m:S.month, t:`资产台账翻了一遍，能处置的都处置完了。剩下的都是学校、医院、办公楼，动不了。`, c:'bad'});
+        return '已无可处置资产';
+      }
+      const g = Math.round(Math.min(S.assetLeft, rnd(1500,3800))/100)*100;
+      S.assetLeft -= g; S.assetN.n++;
+      addEx('处置闲置国有资产', g); S.fiscal.assetSold += g;
+      S.log.unshift({m:S.month, t:`处置闲置资产 ${fmtW(g)}。台账上还剩 ${fmtW(S.assetLeft)} 可处置，今年还剩 ${2-S.assetN.n} 次。`, c:''});
+      unlock('non_tax');
+      return `变现 ${fmtW(g)}（今年第 ${S.assetN.n} 次）`;
+    }},
+  debt:{n:'债务谈判', cat:'债务', d:'找银行和平台公司谈展期、降息。能缓一口气，但要付出代价。',
+    fn:()=>{
+      const Y = S.year;
+      if(!S.dt || S.dt.y !== Y) S.dt = {y:Y, n:0};
+      S.dt.n++;
+      if(S.dt.n > 2){
+        S.politics.rep -= 1.2;
+        S.log.unshift({m:S.month, t:`今年第 ${S.dt.n} 次谈债务。银行说："上个月刚给你调过，额度调整要走省行审批，今年不会再动了。"`, c:'bad'});
+        return '银行不松口';
+      }
+      const step = S.dt.n===1 ? 0.35 : 0.15;
+      let n = 0; for(const d of S.debt){ if(d.rate > 4.2){ d.rate -= step; n++; } }
+      if(n){ S.politics.rep -= 0.5; S.log.unshift({m:S.month, t:`${n} 笔债务利率各降 ${step} 个百分点，一年少付利息约 ${fmtW(S.debt.reduce((a,b)=>a+b.amt,0)*step/100)}。今年的谈判空间用掉了一次。`, c:'good'}); return `${n} 笔降息`; }
+      S.log.unshift({m:S.month, t:`谈了一个月，银行说"要看省里的口径"，一分没降。`, c:''}); return '没谈下来'; }},
+  perf:{n:'预算绩效评价', cat:'管理', d:'请第三方评三个重点项目。评出问题要整改，评出好经验能争取奖补。',
+    fn:()=>{ S.fiscal.perfScore = clamp(S.fiscal.perfScore + rnd(3,7), 0, 100); addEx('第三方绩效评价费', -120);
+      S.log.unshift({m:S.month, t:`第三方完成 3 个项目绩效评价，结论"总体有效、个别指标偏差"。评价费 ${fmtW(120)}。`, c:'good'}); return '绩效分上升'; }},
+  audit:{n:'财政监督检查', cat:'管理', d:'自查"三公"经费、专项资金、津补贴。查出问题主动整改，比被审计查出好。',
+    fn:()=>{ S.fiscal.selfCheck = true; S.politics.rep += 1.2; S.politics.unity -= 2;
+      S.log.unshift({m:S.month, t:`开展财政监督检查，查出 4 类 11 个问题，已下达整改通知。主动报告，争取了处理上的从轻。`, c:'good'}); return '完成自查'; }},
+  project:{n:'项目调度', cat:'管理', d:'把在建项目挨个过一遍，解决卡点。进度加快，但本月要付更多的工程款。',
+    fn:()=>{ let n = 0; for(const p of S.projects){ if(p.left > 1){ p.left--; n++; } }
+      if(n){ S.log.unshift({m:S.month, t:`${n} 个在建项目各压缩一个月工期，本月工程款支付相应增加。`, c:''}); return `${n} 个项目提速`; }
+      S.log.unshift({m:S.month, t:`在建项目都跑了一遍，没有能再压的工期。`, c:''}); return '无进展'; }},
+  visit:{n:'公开接访', cat:'政治', d:'在信访大厅坐一天。能听到真问题，也会被问题缠住。',
+    fn:()=>{ S.politics.sat += 2.4; S.politics.pet += 5; S.politics.unity -= 1;
+      const t = pick(['某小区烂尾三年的安置房','一家企业拖欠 87 名工人工资','村道被重卡压坏无人修','征地补偿标准十年未调']);
+      S.log.unshift({m:S.month, t:`接访一天，签批 23 件。最棘手的是${t}。`, c:''}); return '接访 23 件'; }},
+  party:{n:'常委会沟通', cat:'政治', d:'会前个别沟通，把要上会的议题先摆平。',
+    fn:()=>{ S.politics.unity += 4; S.politics.boss += 1.5; addEx('会前沟通与接待', -60);
+      S.log.unshift({m:S.month, t:`逐个沟通了 5 位常委。有两个议题暂缓上会，其余的达成了初步一致。`, c:'good'}); return '班子关系缓和'; }}
+};
+
+/* ---------------- 事件库 ----------------
+   when: 触发条件函数
+   w: 权重
+   opts: [{t 标题, n 说明, fx 效果, note 理论注脚}]
+   fx: {cash, fund, ind, edu..., pol:{}, debt:{}, file:{sev,t}, flag}
+*/
+const EVENTS = [
+{
+  id:'city_share', act:[4,5], w:2.0,
+  title:'八个县的财政局长，同一周来找你', lv:[4,5],
+  text:'市本级今年能给的转移支付盘子就这么多，八个县区都报了自己的缺口，加起来是盘子的 2.3 倍。谁多拿一块，谁就少一块。你手上有一份"因素法测算表"，也有一份"各县书记的关系表"。',
+  when(){ return S.year >= 2; },
+  opts:[
+    {t:'严格按因素法分，谁也别找我', n:'满意度 +2 · 上级评价 +2 · 班子关系 −3',
+      fx:{pol:{sat:2, rep:2, unity:-3}}, note:'equalization'},
+    {t:'保基本：先补齐三保缺口最大的两个县', n:'满意度 +3 · 班子关系 +2 · 但其他县有意见',
+      fx:{pol:{sat:3, unity:2}}, note:'vertical_transfer'},
+    {t:'按关系分，各有各的道理', n:'班子关系 +5 · 上级评价 −3 · 责任档案 +1',
+      fx:{pol:{unity:5, rep:-3}, file:{sev:1, t:'转移支付分配不公'}}, note:'vertical_transfer'}
+  ]
+},
+{
+  id:'city_debt', act:[4,5], w:1.8,
+  title:'一个县的平台公司快违约了', lv:[4,5],
+  text:'下面一个县的城投，下个月有一笔 4 亿元的非标到期，账上只有 6,000 万。县委书记连夜打电话。全市的债务率本来就在红线附近，你要是出手，全市的数都要跟着变。',
+  when(){ return S.year >= 2; },
+  opts:[
+    {t:'市里统筹纾困，先把这一笔兑上', n:'−4,000 万 · 全市债务率上升 · 但避免了违约',
+      fx:{cash:-4000, debt:{amt:3000, rate:4.5, type:'implicit'}, pol:{unity:3}}, note:'moral_hazard'},
+    {t:'让它自己谈展期，市场的事市场解决', n:'上级评价 +2 · 班子关系 −4 · 有违约风险',
+      fx:{pol:{rep:2, unity:-4}, flag:'city_default'}, note:'soft_budget'},
+    {t:'上报省里，请省财政厅出面协调', n:'上级评价 −1 · 但把责任交出去了',
+      fx:{pol:{rep:-1, unity:1}}}
+  ]
+},
+{
+  id:'city_project', act:[4,5], w:1.6,
+  title:'市本级要不要上这个大项目', lv:[4,5],
+  text:'市里论证了三年的一条城市快速路，总投资 42 亿，专项债能覆盖 60%，剩下 17 亿要市本级配套。建成后能拉动一片新区，但每年的维护和付息要 3.2 亿。',
+  opts:[
+    {t:'上。城市框架拉开了，后面才有空间', n:'−1,700 万/月 · 投资热度 +4 · 债务率上升',
+      fx:{pol:{rep:3, sat:2}, ind:{warm:4}, debt:{amt:170000, rate:3.2, type:'special'}, file:{sev:1, t:'重大项目决策'}}, note:'debt_sustain'},
+    {t:'先做前期，等专项债额度下来再说', n:'上级评价 +1 · 但新区开发要等',
+      fx:{pol:{rep:1}}},
+    {t:'不上。这笔钱先保三保和化债', n:'满意度 −2 · 上级评价 −1 · 但债务率稳住',
+      fx:{pol:{sat:-2, rep:-1}}, note:'opportunity_cost'}
+  ]
+},
+{
+  id:'queue3', title:'三个局长的报告同时压在你桌上', lv:[1,2,3], w:1.6,
+  text:'教育局要 3,000 万翻建三所危房校舍；卫健局要 2,800 万更新县医院 CT 和两台彩超；交通局要 2,200 万修完那条断头路。三份报告同一天送到，财政局说：库款只够办一件。谁先？',
+  when(){ return S.cash > 3200; },
+  opts:[
+    {t:'先给教育：校舍是危房，出事就是大事', n:'−3,000 万 · 群众满意度 +4 · 上级评价 +1',
+      fx:{cash:-3000, pol:{sat:4, rep:1}}, note:'public_good'},
+    {t:'先给卫健：设备一到就能做检查，能回一点钱', n:'−2,800 万 · 满意度 +3 · 医疗供给 +',
+      fx:{cash:-2800, pol:{sat:3}}, note:'fiscal_gap'},
+    {t:'先给交通：路通了，招商才有底气', n:'−2,200 万 · 投资热度 +2 · 满意度 +2',
+      fx:{cash:-2200, ind:{warm:2}, pol:{sat:2}}},
+    {t:'都不批，让他们明年再报', n:'满意度 −3 · 主要领导 −1 · 但库款保住了',
+      fx:{pol:{sat:-3, boss:-1}}, note:'fiscal_gap'}
+  ]
+},
+{
+  id:'three_letters', title:'三封请示同时到', lv:[1,2], w:1.5,
+  text:'同一周收到三件事：市里要求你县配套 1,500 万做一个示范带（不配影响排名）；市领导要来观摩，办公室报了个 800 万的准备方案；城郊村民要求兑现 1,200 万征地补偿，不给就阻工。三件事加起来 3,500 万。',
+  when(){ return S.year >= 2; },
+  opts:[
+    {t:'三件全办，先稳住再说', n:'−3,500 万 · 上级评价 +3 · 满意度 +3 · 但库款见底',
+      fx:{cash:-3500, pol:{rep:3, sat:3, boss:2}}, note:'soft_budget'},
+    {t:'先办配套和补偿，观摩从简', n:'−2,900 万 · 上级评价 +2 · 满意度 +2',
+      fx:{cash:-2900, pol:{rep:2, sat:2}}},
+    {t:'只兑现补偿，其余说明财力困难', n:'−1,200 万 · 满意度 +2 · 上级评价 −2',
+      fx:{cash:-1200, pol:{sat:2, rep:-2}}},
+    {t:'一概拖到明年预算再说', n:'满意度 −5 · 上级评价 −3 · 信访压力 +8',
+      fx:{pol:{sat:-5, rep:-3, pet:8}}, note:'vertical_transfer'}
+  ]
+},
+{
+  id:'yearend_rush', title:'年底，各部门的报账单一齐涌上来', lv:[1,2,3], w:1.2,
+  text:'12 月 20 日，各单位的发票堆满了财政局走廊：办公用品、培训费、会议费、印刷费，共 2,600 万。潜台词很清楚——今年预算不花完，明年基数就砍。',
+  when(){ return S.month >= 10; },
+  opts:[
+    {t:'按规矩审，不合规的一律不付', n:'库款保住 · 绩效 +4 · 各部门怨气 +',
+      fx:{pol:{unity:-4}, flag:'rush_reject'}, note:'budget_exec'},
+    {t:'照单全付，年底把预算执行率做上去', n:'−2,600 万 · 绩效 +2 · 但这是典型的突击花钱',
+      fx:{cash:-2600, pol:{unity:4}, file:{sev:1, t:'年底突击花钱'}}, note:'fiscal_illusion'},
+    {t:'付一半，剩下的说明年再说', n:'−1,300 万 · 绩效 +1 · 怨气小一点',
+      fx:{cash:-1300, pol:{unity:1}}}
+  ]
+},
+{
+  id:'matching', title:'省里给了一笔专项资金',
+  text:'省发改委下达一笔 3,000 万元的产业园区基础设施专项资金，要求县级按 1:1 配套。财政局算了一下：配套的 3,000 万元，今年预算里没有。',
+  w:6, mo:[3,4,9,10],
+  opts:[
+    {t:'接。配套资金从土地出让收入里调', n:'园区能建起来，但基金预算被抽走一块，今年的城建项目要往后排。',
+     fx:{fund:-3000, proj:'industry', pol:{rep:1}}, note:'matching'},
+    {t:'接。配套资金压其他项目', n:'教育或卫健的某个项目要停。',
+     fx:{cutProj:true, proj:'industry'}, note:'matching'},
+    {t:'不接，说明财力困难', n:'钱退回省里。年底考核"争取上级资金"一项扣分。',
+     fx:{pol:{boss:-4, rep:-1}}, note:'fiscal_gap'}
+  ]
+},
+{
+  id:'tax_return', title:'一家企业要求"先征后返"',
+  text:'一家年纳税 2,000 万元的制造业企业提出：如果县里能把地方留成部分返还 60%，它就把新生产线放在这里，否则去邻县。邻县已经答应了。',
+  w:7, mo:[4,5,10,11],
+  opts:[
+    {t:'答应。签三年返还协议', n:'税源留住了，但实际税负大幅下降，且形成政策先例。',
+     fx:{flag:'taxReturn', pol:{dev:6}, ind:{warm:1}}, note:'tax_competition'},
+    {t:'不答应。按法定税率征收', n:'企业大概率走。短期税收下降，长期税基干净。',
+     fx:{ind:{warm:-1, sentiment:2}, pol:{dev:-4}}, note:'tax_competition'},
+    {t:'折中：给厂房租金减免，不碰税收', n:'财政掏钱补，程序上更干净，但成本一样。',
+     fx:{cash:-800, ind:{warm:1}}, note:'tax_competition'}
+  ]
+},
+{
+  id:'headquarter', title:'"总部经济"来注册',
+  text:'一家中介机构找上门：只要县里出具注册地址，它可以带来 40 家企业在这里注册，年缴税约 5,000 万元，条件是返还 70%。企业实际经营地都在外地。',
+  w:5, mo:[5,6,11,12],
+  opts:[
+    {t:'做。税收就是税收', n:'账面收入很好看，但这是税基侵蚀，不是真实增长。上级审计可能会查。',
+     fx:{cash:2600, flag:'taxBase', file:{sev:2,t:'引进"注册型"企业，财政返还形成税基转移'}, pol:{dev:5}}, note:'tax_base'},
+    {t:'不做', n:'', fx:{pol:{dev:-2}}, note:'tax_base'}
+  ]
+},
+{
+  id:'land_plot', title:'一宗商住地挂牌',
+  text:'城东一宗 120 亩商住用地可以挂牌。按当前市场，成交价约 260 万元/亩，扣除征拆和前期开发成本 90 万元/亩，净收益约 2 亿元。',
+  w:8, mo:[3,4,5,9,10,11],
+  opts:[
+    {t:'挂牌出让', n:'基金预算一次性进账 2 亿元。但新增 1,800 套住房，明年学位和学位压力上升。',
+     fx:{fund:20400, flag:'landSold', pol:{sat:-1}}, note:'land_finance'},
+    {t:'提高容积率，多卖 4,000 万', n:'收入更高，但配套压力更大，居民会投诉。',
+     fx:{fund:24400, flag:'landSold2', pol:{sat:-3, rep:-1}}, note:'land_finance'},
+    {t:'暂缓出让，等市场回暖', n:'今年少了一块收入，但保留了后续空间。',
+     fx:{}, note:'land_finance'}
+  ]
+},
+{
+  id:'platform', title:'城投公司要"代建"',
+  text:'城投董事长提出：新区的道路和管网，由城投先垫资建设，县里分五年回购。这样今年不用列预算，工程也能开工。',
+  w:7, mo:[4,6,8,10],
+  opts:[
+    {t:'同意。签代建协议', n:'今年财政压力小了，但形成 1.2 亿元隐性债务，且不计入债务率（表外）。',
+     fx:{debt:{amt:12000, rate:6.2, type:'implicit'}, proj:'road', flag:'offBook'}, note:'soft_budget'},
+    {t:'走正常预算，列入明年项目', n:'今年不开工，工程等一年。',
+     fx:{pol:{dev:-3}}, note:'soft_budget'},
+    {t:'发专项债，规范融资', n:'需要项目有收益、能自平衡。审批慢，但利率低。',
+     fx:{debt:{amt:12000, rate:3.2, type:'special'}, proj:'road'}, note:'debt_sustain'}
+  ]
+},
+{
+  id:'teacher', title:'教师绩效工资发不出来',
+  text:'教育局报告：本月教师绩效工资缺口 1,400 万元。如果发不出，开学前会有教师集体反映。',
+  w:6, when:()=>S.cash < 3000 || S.month===8,
+  opts:[
+    {t:'从土地出让收入里调', n:'先把人稳住。但基金预算调入一般预算，要人大批准，程序上要补。',
+     fx:{fund:-1400, pol:{sat:2}}, note:'two_budgets'},
+    {t:'压其他项目，保工资', n:'一个在建项目暂停。',
+     fx:{pauseProj:true, pol:{sat:1}}, note:'sanbao'},
+    {t:'先欠着，下月补', n:'教师群体不满，三保出现缺口。',
+     fx:{pol:{sat:-6, rep:-3}, flag:'sanbaoGap'}, note:'sanbao'}
+  ]
+},
+{
+  id:'yearend', title:'预算执行率只有 71%',
+  text:'财政局提醒：到 11 月，一般公共预算支出执行率 71%，低于序时进度。上级要求年底前达到 95%，否则影响明年转移支付。',
+  w:7, mo:[11,12],
+  opts:[
+    {t:'突击花钱：采购设备、修办公楼', n:'执行率上去了，钱花在没必要的地方。审计会看见。',
+     fx:{cash:-2200, flag:'rushSpend', file:{sev:1,t:'年底突击花钱，部分采购未履行必要程序'}}, note:'budget_exec'},
+    {t:'加快在建项目进度款支付', n:'钱花在项目上，相对合理，但工程款支付节奏被打乱。',
+     fx:{cash:-1800, flag:'rushSpend2'}, note:'budget_exec'},
+    {t:'如实说明，结转下年', n:'考核扣分，但账是真的。',
+     fx:{pol:{boss:-3, rep:1}}, note:'budget_exec'}
+  ]
+},
+{
+  id:'audit_find', title:'审计发现"以拨代支"',
+  text:'审计局在专项资金审计中发现：有 3 个项目把资金拨到部门账户就算支出，实际工程没开工。涉及金额 4,600 万元。',
+  w:5, mo:[6,7,10],
+  opts:[
+    {t:'主动整改，收回资金重新安排', n:'要得罪三个部门，但问题解决了。',
+     fx:{cash:4600, pol:{unity:-4, rep:2}, fiscal:{perfScore:3}}, note:'performance'},
+    {t:'说明情况，限期开工', n:'不上交资金，但整改期限很紧。',
+     fx:{pol:{rep:-1}, flag:'auditIssue'}, note:'performance'},
+    {t:'先压下去，别上报', n:'留下责任记录。审计报告是要报人大的。',
+     fx:{file:{sev:3,t:'隐瞒审计发现问题，以拨代支'}, pol:{rep:-2}}, note:'performance'}
+  ]
+},
+{
+  id:'pension', title:'机关事业单位养老保险缺口',
+  text:'社保中心报告：机关事业单位养老保险当期缺口 3,200 万元，需要财政补助。这笔钱年初没足额预留。',
+  w:6, mo:[5,9,11],
+  opts:[
+    {t:'财政补足', n:'刚性支出增加，其他项目要压。',
+     fx:{cash:-3200, pol:{sat:2}}, note:'rigidity'},
+    {t:'申请省级调剂', n:'能补一部分，但要等，且明年额度受影响。',
+     fx:{cash:-1600, pol:{boss:-1}}, note:'vertical_transfer'},
+    {t:'延迟发放，先保当期', n:'退休人员会有意见。',
+     fx:{pol:{sat:-5, rep:-2}}, note:'sanbao'}
+  ]
+},
+{
+  id:'ppp', title:'一个 PPP 项目等着签约',
+  text:'社会资本方提出做污水处理厂 PPP，总投资 2.4 亿元，政府每年支付可用性服务费 2,600 万元，合作期 15 年。',
+  w:5, mo:[4,8,10],
+  opts:[
+    {t:'签约', n:'今年不用出资本金，但未来 15 年每年 2,600 万元的支出责任，占一般公共预算支出约 1.1%。',
+     fx:{flag:'ppp', fiscal:{ppp:2600}}, note:'ppp'},
+    {t:'不做，等专项债', n:'专项债额度不确定，项目可能拖两年。',
+     fx:{pol:{dev:-2}}, note:'fiscal_capacity'},
+    {t:'缩小规模，只做一期', n:'投资减半，支出责任减半。',
+     fx:{flag:'ppp', fiscal:{ppp:1300}, proj:'sewer'}, note:'fiscal_capacity'}
+  ]
+},
+{
+  id:'env_check', title:'环保督察组下沉',
+  text:'督察组指出：工业园区 4 家企业超标排放，县污水处理厂负荷率 92%，管网雨污不分。要求三个月内整改。',
+  w:6, mo:[7,8,9], when:()=>S.env.quality < 55,
+  opts:[
+    {t:'关停 2 家，其余限期整改', n:'环境改善，但税收和就业受影响。',
+     fx:{env:{quality:8}, ind:{warm:-2}, pol:{rep:2}}, note:'externality'},
+    {t:'上污水处理设施，不关企业', n:'花钱多，但保住了税源。',
+     fx:{cash:-4800, env:{quality:5}}, note:'pigou'},
+    {t:'先应付过去，报个整改方案', n:'督察"回头看"时会再来的。',
+     fx:{file:{sev:2,t:'环保督察整改不到位，敷衍应对'}, pol:{rep:-2}}, note:'externality'}
+  ]
+},
+{
+  id:'wage_arrear', title:'政府工程拖欠工程款',
+  text:'十几个包工头带着工人到政府门口，说县里的两个项目拖欠工程款 5,800 万元，最长的拖了 20 个月。',
+  w:6, mo:[1,12,2],
+  opts:[
+    {t:'财政先付 3,000 万，其余分期', n:'人要散，但今年的项目支出被挤占。',
+     fx:{cash:-3000, pol:{sat:2, rep:1}}, note:'rigidity'},
+    {t:'让平台公司先垫', n:'表外挂账，隐性债务增加。',
+     fx:{debt:{amt:2800, rate:6.5, type:'implicit'}, pol:{sat:1}}, note:'soft_budget'},
+    {t:'按合同走法律程序', n:'程序上没错，但舆情会发酵。',
+     fx:{pol:{sat:-5, rep:-2}}, note:'rigidity'}
+  ]
+},
+{
+  id:'transfer_cut', title:'上级要压减一般性转移支付',
+  text:'省财政厅通知：因省级财力紧张，明年一般性转移支付按 5% 压减。县里测算，减少约 9,000 万元。',
+  w:4, mo:[9,10,11],
+  opts:[
+    {t:'接受，压缩支出盘子', n:'明年预算要重编，几个项目要下马。',
+     fx:{flag:'transferCut', pol:{rep:1}}, note:'fiscal_gap'},
+    {t:'争取"困难县"临时补助', n:'要去省里跑，成功率一半。',
+     fx:{pol:{boss:-1, rep:-1}, flag:'seekHelp'}, note:'vertical_transfer'}
+  ]
+},
+{
+  id:'school_fee', title:'一所民办学校要停办',
+  text:'一所容纳 1,200 名学生的民办学校因资金链断裂准备停办。教育局测算，如果接收这些学生，公办学校需要紧急扩容，一次性投入 2,800 万元。',
+  w:4, mo:[7,8],
+  opts:[
+    {t:'财政接管，紧急扩容', n:'保住了学生，但这是一笔计划外支出。',
+     fx:{cash:-2800, proj:'primary', pol:{sat:3}}, note:'public_good'},
+    {t:'分流到周边乡镇学校', n:'花钱少，但家长不满，县城学位更紧张。',
+     fx:{cash:-600, pol:{sat:-3}}, note:'oates'},
+    {t:'引入新的举办方', n:'需要时间，期间学生无处上课。',
+     fx:{pol:{sat:-2, rep:-1}}, note:'government_purchase'}
+  ]
+},
+{
+  id:'land_auction_fail', title:'土地流拍',
+  text:'计划出让的三宗地，两宗流拍，一宗以底价成交。土地出让收入比预期少 1.4 亿元。',
+  w:5, mo:[6,7,10,11], when:()=>S.fiscal.landDep > 0.3,
+  opts:[
+    {t:'降价重新挂牌', n:'能卖出去，但价格下来了，且影响周边地价预期。',
+     fx:{fund:6000, pol:{sat:-2}}, note:'land_finance'},
+    {t:'让城投托底摘牌', n:'账面上收入有了，实际是左手倒右手，隐性债务增加。',
+     fx:{fund:9000, debt:{amt:9000, rate:5.8, type:'implicit'}, file:{sev:2,t:'平台公司托底拿地，虚增土地出让收入'}}, note:'soft_budget'},
+    {t:'接受减收，压减支出', n:'今年的城建项目要砍。',
+     fx:{pol:{dev:-3, rep:1}}, note:'land_finance'}
+  ]
+},
+{
+  id:'gdp_target', title:'市里下了增长目标',
+  text:'市里要求你县今年 GDP 增长 7.5%，固定资产投资增长 10%。按现有项目储备，完成有难度。',
+  w:5, mo:[2,3],
+  opts:[
+    {t:'加大政府投资，把数做上去', n:'上项目、赶工期，财政支出和债务都上去。',
+     fx:{cash:-3000, debt:{amt:6000, rate:5.5, type:'implicit'}, pol:{boss:4, dev:3}}, note:'fiscal_illusion'},
+    {t:'如实反映，争取调整目标', n:'市里不高兴，但压力小了。',
+     fx:{pol:{boss:-3, rep:1}}, note:'fiscal_illusion'},
+    {t:'在统计口径上想办法', n:'数字好看了，风险留下了。',
+     fx:{pol:{boss:3}, file:{sev:2,t:'固定资产投资统计数据不实'}}, note:'fiscal_illusion'}
+  ]
+},
+{
+  id:'hospital_debt', title:'县医院要财政兜底',
+  text:'县医院扩建后负债 1.6 亿元，每年利息 900 万元，医院提出由财政承担。',
+  w:4, mo:[5,9],
+  opts:[
+    {t:'纳入政府债务，统一管理', n:'债务率上升，但利息降下来。',
+     fx:{debt:{amt:16000, rate:3.5, type:'general'}, pol:{sat:2}}, note:'debt_sustain'},
+    {t:'医院自行消化，财政给补贴', n:'每年补 500 万，长期看更贵。',
+     fx:{fiscal:{subsidy:500}}, note:'soft_budget'},
+    {t:'不兜底', n:'医院可能停摆。',
+     fx:{pol:{sat:-4, rep:-2}}, note:'soft_budget'}
+  ]
+},
+/* ============ 以下为扩充事件：季节性、幕别专属、政策变动 ============ */
+{
+  id:'npc_budget', title:'人代会要审预算',
+  text:'县人代会下周开幕，预算草案要提交审议。有代表提出：教育支出增幅低于财政收入增幅，要求说明理由；还有代表要求把"三公"经费逐项公开。',
+  w:7, mo:[1,2],
+  opts:[
+    {t:'如实说明，接受质询', n:'场面不好看，但预算的合法性来自这里。',
+     fx:{pol:{rep:2, sat:1}}, note:'two_budgets'},
+    {t:'会前逐个人大代表团沟通', n:'花时间换顺利通过，程序还是走了。',
+     fx:{cash:-80, pol:{unity:3, sat:0.5}}, note:'two_budgets'},
+    {t:'调整支出结构，教育补上', n:'从项目支出里挪一块给教育。',
+     fx:{cash:-600, pol:{sat:2, dev:-1}}, note:'rigidity'}
+  ]
+},
+{
+  id:'snow', title:'暴雪压塌农贸市场',
+  text:'一场暴雪压塌了城东农贸市场的钢结构顶棚，11 人受伤。市场是 2009 年建的，当年验收合格，现在鉴定为"设计荷载不足"。',
+  w:6, mo:[12,1,2],
+  opts:[
+    {t:'财政出钱重建，先保民生', n:'重建要 2,600 万，还要安置商户。',
+     fx:{cash:-2600, pol:{sat:4, rep:1}, env:1}, note:'public_good'},
+    {t:'追究原验收责任，同时临时安置', n:'追责会牵出旧账，但能立规矩。',
+     fx:{cash:-800, pol:{rep:2, unity:-3}, file:{sev:1,t:'农贸市场顶棚坍塌，历史验收环节存疑'}}, note:'fiscal_capacity'},
+    {t:'让市场方自行修复', n:'产权是集体的，对方拿不出钱。',
+     fx:{pol:{sat:-4, pet:3}}, note:'public_good'}
+  ]
+},
+{
+  id:'flood', title:'汛期堤防出险',
+  text:'连续暴雨，城西防洪堤出现管涌。水利局报告：这段堤防是 1998 年加固的，设计标准 20 年一遇，今年水位接近 50 年一遇。',
+  w:7, mo:[6,7,8],
+  opts:[
+    {t:'紧急抢修，不惜代价', n:'调武警和物资，一个月内完成。',
+     fx:{cash:-1800, pol:{sat:3, rep:2}, env:1}, note:'public_good'},
+    {t:'先保重点段，其余观察', n:'省钱，但风险留在那里。',
+     fx:{cash:-500, pol:{sat:-2}, file:{sev:2,t:'防洪堤险工段未全面加固，存在度汛风险'}}, note:'fiscal_capacity'},
+    {t:'向上申请应急救灾资金', n:'能补一部分，但要等批复。',
+     fx:{cash:-900, fund:600, pol:{rep:1}}, note:'vertical_transfer'}
+  ]
+},
+{
+  id:'spring_pay', title:'春节前农民工工资',
+  text:'腊月里，三十多个农民工堵在政府门口，说某安置房项目欠薪 730 万。施工方说"甲方没给钱"，甲方是城投。',
+  w:8, mo:[1,2,12],
+  opts:[
+    {t:'财政先行垫付，年后再追偿', n:'钱能马上到工人手里，但垫付的钱大概率收不回来。',
+     fx:{cash:-730, pol:{sat:5, pet:-2}}, note:'soft_budget'},
+    {t:'责令城投立刻支付', n:'城投账上没钱，只能再借一笔。',
+     fx:{debt:{amt:730, rate:5.8, type:'implicit'}, pol:{sat:2}}, note:'moral_hazard'},
+    {t:'走法律程序，先安抚', n:'程序要走半年，工人不答应。',
+     fx:{pol:{sat:-3, pet:4}, file:{sev:2,t:'春节前发生农民工集体讨薪，处置不及时'}}, note:'sanbao'}
+  ]
+},
+{
+  id:'invest_sub', title:'招商企业要补贴',
+  text:'一家电子企业愿意落地，条件是：厂房免租三年、设备补贴 2,000 万、前三年税收地方留成部分全额返还。测算下来，政府前三年净投入约 4,500 万。',
+  w:6, mo:[3,4,5,9,10,11],
+  opts:[
+    {t:'签，先把企业引进来', n:'税收要五年后才看得见，前三年是净支出。',
+     fx:{cash:-2000, taxBase:8000, ind:{warm:1.5, sentiment:3}, pol:{dev:3}}, note:'tax_competition'},
+    {t:'只给厂房免租，不给现金补贴', n:'企业可能去隔壁县。',
+     fx:{taxBase:3500, ind:{warm:0.8}, pol:{dev:1}}, note:'tax_competition'},
+    {t:'拒绝，守住底线', n:'短期没项目，但不用打补贴战。',
+     fx:{ind:{sentiment:-2}, pol:{dev:-2}}, note:'tax_base'}
+  ]
+},
+{
+  id:'mid_budget', title:'年中预算调整',
+  text:'上半年过去，一般公共预算支出进度只有 41%，但有三项支出超支：疫情防控、救灾、以及一笔没进预算的会议中心装修。财政局长请示：要不要做预算调整？',
+  w:6, mo:[6,7],
+  opts:[
+    {t:'依法提请人大调整预算', n:'程序合规，但等于承认年初预算编得不实。',
+     fx:{pol:{rep:1, boss:-1}}, note:'budget_exec'},
+    {t:'在部门间调剂，不动总盘子', n:'快，但"无预算支出"的问题被盖住了。',
+     fx:{pol:{unity:1}, file:{sev:1,t:'存在无预算支出的会议中心装修'}}, note:'budget_exec'},
+    {t:'压减其他支出硬扛', n:'把别的项目往后推，年底执行率会更难看。',
+     fx:{pol:{dev:-2, sat:-1}}, note:'rigidity'}
+  ]
+},
+{
+  id:'boss_visit', title:'省领导要来调研',
+  text:'省委常委下周来县里调研"县域经济"。办公室报了三个点：一个产业园、一个和美乡村、一个社区食堂。但产业园二期还没封顶，路面也没铺。',
+  w:5, mo:[4,5,6,9,10],
+  opts:[
+    {t:'突击赶工，把场面撑起来', n:'要临时增加支出，还得让工人连夜干。',
+     fx:{cash:-900, pol:{boss:4, rep:2}}, note:'fiscal_illusion'},
+    {t:'如实汇报进展和困难', n:'可能被批评"工作不实"，但能争取到支持。',
+     fx:{pol:{boss:-1, rep:3}}, note:'fiscal_capacity'},
+    {t:'换一个成熟的点', n:'稳妥，但没有亮点。',
+     fx:{pol:{boss:1}}, note:'performance'}
+  ]
+},
+{
+  id:'teacher_leave', title:'乡村教师集体请假',
+  text:'三个乡镇的 47 名特岗教师集体请假，反映绩效工资拖欠 5 个月、周转宿舍漏雨。教育局说钱在财政，财政说钱在预算外。',
+  w:7, mo:[3,4,10,11],
+  opts:[
+    {t:'优先补发绩效，宿舍列入明年计划', n:'先稳住人，但挤占了别的支出。',
+     fx:{cash:-680, pol:{sat:2, rep:1}}, note:'sanbao'},
+    {t:'只补发，宿舍问题往后放', n:'钱花了，问题还在。',
+     fx:{cash:-380, pol:{sat:-1}, file:{sev:1,t:'教师周转宿舍长期漏雨未整改'}}, note:'sanbao'},
+    {t:'要求教育局自行解决', n:'教育局没有自有财力。',
+     fx:{pol:{sat:-3, rep:-2}}, note:'fiscal_capacity'}
+  ]
+},
+{
+  id:'land_tax', title:'土地出让金划转税务征收',
+  text:'上级通知：土地出让收入自明年起全部划转税务部门征收，且不得虚增、不得返还。这意味着过去"先征后返"给企业的土地优惠，路子断了。',
+  w:6, mo:[8,9,10], once:true,
+  opts:[
+    {t:'严格执行，清理历史返还协议', n:'短期企业不满，长期规范。',
+     fx:{pol:{dev:-4, rep:3}, fund:-1500}, note:'land_finance'},
+    {t:'设过渡期，逐步退出', n:'给企业缓冲，财政少收一块。',
+     fx:{fund:-2600, pol:{dev:1}}, note:'land_finance'},
+    {t:'换个名义继续补', n:'换个科目，风险自担。',
+     fx:{cash:-1200, file:{sev:2,t:'以产业扶持资金名义变相返还土地出让金'}}, note:'moral_hazard'}
+  ]
+},
+{
+  id:'debt_swap', title:'隐性债务置换窗口',
+  text:'省财政厅下达隐性债务置换额度 3 亿元，利率从 5.8% 降到 3.4%，但要求：置换后不得新增隐性债务，且要出具备案的企业经营性债务清单。',
+  w:7, mo:[5,6,7], once:true,
+  opts:[
+    {t:'如实申报，全部置换', n:'一年少付利息 720 万，但从此被盯死。',
+     fx:{debt:{amt:0, rate:-2.4, type:'implicit'}, pol:{rep:2}, flag:'swapped'}, note:'debt_sustain'},
+    {t:'只置换一半，留点空间', n:'利息省一半，风险留一半。',
+     fx:{debt:{amt:0, rate:-1.2, type:'implicit'}, pol:{rep:1}}, note:'soft_budget'},
+    {t:'不置换，继续自己扛', n:'面子保住了，利息照付。',
+     fx:{pol:{boss:1, rep:-1}}, note:'debt_sustain'}
+  ]
+},
+{
+  id:'factory_move', title:'一家规模企业要外迁',
+  text:'县里最大的纳税企业（年纳税 6,800 万）提出要把生产线搬到邻省，理由是电价和用地成本。老板说得很直接："你们给不了，那边给得了。"',
+  w:6, mo:[4,7,10],
+  opts:[
+    {t:'给电价补贴和土地优惠留住', n:'一年补 1,200 万，税收保住了，但开了口子。',
+     fx:{cash:-1200, taxBase:5500, ind:{sentiment:3, warm:0.5}, pol:{dev:3}}, note:'tax_competition'},
+    {t:'不挽留，改善营商环境', n:'短期税收大跌，长期看能不能引来更好的。',
+     fx:{taxBase:-12000, ind:{sentiment:2}, pol:{dev:-3, rep:1}}, note:'tax_base'},
+    {t:'找省里协调电价', n:'有可能成，也可能白跑。',
+     fx:{pol:{boss:1, dev:1}, cash:-150}, note:'vertical_transfer'}
+  ]
+},
+{
+  id:'school_bus', title:'校车安全排查',
+  text:'开学前排查发现，全县 38 辆校车中有 11 辆超期服役，2 辆没有营运资质。停运会影响 900 名学生上学，不停运出事就是大事。',
+  w:5, mo:[2,8,9],
+  opts:[
+    {t:'财政出钱换车，先停运问题车辆', n:'一次性投入 660 万，安全彻底解决。',
+     fx:{cash:-660, pol:{sat:3, rep:2}}, note:'public_good'},
+    {t:'租用客运公司车辆过渡', n:'每年多花 180 万，能马上顶上。',
+     fx:{cash:-180, pol:{sat:1}}, note:'government_purchase'},
+    {t:'要求学校自行解决', n:'学校只能超载或者让学生走路。',
+     fx:{pol:{sat:-4}, file:{sev:3,t:'校车超期服役未整改，存在重大安全隐患'}}, note:'fiscal_capacity'}
+  ]
+},
+{
+  id:'drug_price', title:'药品集采降价后的缺口',
+  text:'药品集采后，县医院药品收入下降 22%，但医疗服务价格没调，医院收支缺口扩大到每年 3,100 万，院长要求财政补助。',
+  w:5, mo:[6,7,11],
+  opts:[
+    {t:'按缺口给补助', n:'这是改革成本，财政得认。',
+     fx:{cash:-3100, pol:{sat:2}}, note:'soft_budget'},
+    {t:'调医疗服务价格，让医院自己平衡', n:'患者会感到看病贵了。',
+     fx:{pol:{sat:-2, rep:1}}, note:'pigou'},
+    {t:'要求医院控成本', n:'压缩的是人员经费，医生会有意见。',
+     fx:{pol:{sat:-1, unity:-1}}, note:'performance'}
+  ]
+},
+{
+  id:'bridge_loan', title:'中小企业过桥资金',
+  text:'园区 14 家企业集中遇到续贷难题，银行要求"先还后贷"，企业凑不出过桥资金。工商联建议财政出资设 5,000 万过桥资金池。',
+  w:5, mo:[3,6,9,12],
+  opts:[
+    {t:'设资金池，财政出 5,000 万', n:'钱趴在账上不产生收益，但能救企业。',
+     fx:{cash:-5000, ind:{sentiment:5}, pol:{dev:3}}, note:'government_purchase'},
+    {t:'出面协调银行"无还本续贷"', n:'不花钱，看银行给不给面子。',
+     fx:{ind:{sentiment:2}, pol:{dev:1, rep:1}}, note:'fiscal_capacity'},
+    {t:'不管，让市场出清', n:'企业倒了，税基也小了。',
+     fx:{taxBase:-4500, ind:{sentiment:-4}, pol:{dev:-2}}, note:'tax_base'}
+  ]
+},
+{
+  id:'audit_office', title:'审计署特派办进点',
+  text:'审计署驻省特派办进点审计，重点是：专项债券资金使用、隐性债务化解、以及近三年土地出让收入。要的资料一周内交齐。',
+  w:6, mo:[4,5,9,10], act:2, once:true,
+  opts:[
+    {t:'全面配合，主动说明问题', n:'查出问题但态度好，处理上可能从轻。',
+     fx:{pol:{rep:2}, file:{sev:1,t:'专项债资金存在闲置，已主动说明'}}, note:'performance'},
+    {t:'先自查一遍，把能补的补上', n:'时间紧，可能补不干净。',
+     fx:{cash:-300, pol:{rep:1, unity:-1}}, note:'budget_exec'},
+    {t:'找关系打招呼', n:'这一步走出去，就回不了头。',
+     fx:{pol:{boss:-2, rep:-3}, file:{sev:3,t:'审计期间托人说情，干扰审计工作'}}, note:'moral_hazard'}
+  ]
+},
+{
+  id:'media_clip', title:'一条短视频火了',
+  text:'一条"县政府大门修得比学校还气派"的短视频播放量破 200 万。视频里对比了县政府大楼和隔壁小学的操场。',
+  w:5, mo:[5,6,7,8],
+  opts:[
+    {t:'公开回应，公布三公经费', n:'把账摊开，可能平息，也可能引来更多追问。',
+     fx:{pol:{rep:1, sat:1}}, note:'fiscal_illusion'},
+    {t:'先修学校操场，用行动回应', n:'花钱但见效快。',
+     fx:{cash:-800, pol:{sat:4}}, note:'public_good'},
+    {t:'联系平台删帖', n:'删得掉视频，删不掉印象。',
+     fx:{pol:{sat:-3, rep:-2}, file:{sev:2,t:'舆情处置方式不当，引发二次传播'}}, note:'moral_hazard'}
+  ]
+},
+{
+  id:'village_merge', title:'合村并居的指标',
+  text:'市里下达增减挂钩指标：拆并 12 个空心村，可腾出建设用地指标 1,800 亩，指标可跨县交易，预计收益 2.7 亿。但村民安置需要先投入 1.6 亿。',
+  w:5, mo:[3,4,9,10], act:2,
+  opts:[
+    {t:'干，先拆后建', n:'指标能卖钱，但安置慢了会出事。',
+     fx:{fund:27000, cash:-16000, pol:{sat:-4, pet:4}, file:{sev:2,t:'合村并居先拆后建，安置滞后'}}, note:'land_finance'},
+    {t:'先建安置区，再拆', n:'稳妥，但要先垫 1.6 亿，指标收益要等两年。',
+     fx:{cash:-16000, pol:{sat:2, rep:1}}, note:'fiscal_capacity'},
+    {t:'只做两个村试点', n:'慢，但风险可控。',
+     fx:{fund:4000, cash:-2600, pol:{sat:1}}, note:'oates'}
+  ]
+},
+{
+  id:'land_quota', title:'新增建设用地指标下来了',
+  text:'市里分给县里新增建设用地指标 320 亩，而报上来的需求是 1,400 亩。国土局说：给了谁，谁就能开工；没给的，项目只能等明年。',
+  w:6, mo:[3,4,9,10], act:2,
+  opts:[
+    {t:'优先给经营性项目（能回钱）', n:'指标用在能产生税收和收益的地方，公益项目继续等。',
+     fx:{ind:{warm:1, sentiment:2}, taxBase:4500, pol:{sat:-2}}, note:'land_finance'},
+    {t:'优先给学校和医院', n:'群众满意，但这块地不产生现金流。',
+     fx:{pol:{sat:4, dev:-2}}, note:'public_good'},
+    {t:'按"谁关系硬"分', n:'短期摆得平，长期没人信规则。',
+     fx:{pol:{unity:3, rep:-2}, file:{sev:2,t:'建设用地指标分配不规范，未按项目成熟度排序'}}, note:'moral_hazard'}
+  ]
+},
+{
+  id:'big_sign', title:'签约仪式上的百亿项目',
+  text:'一个总投资 120 亿的"新能源产业园"要在县里签约，市里要办仪式。投资方要求：政府代建厂房、承诺最低收益、土地零地价。你算了一下，政府要垫 18 亿。',
+  w:5, mo:[4,5,10,11], act:3,
+  opts:[
+    {t:'签，先把声势做起来', n:'签约照片很好看，钱要三年后才见分晓。',
+     fx:{cash:-3000, debt:{amt:150000, rate:5.5, type:'implicit'}, pol:{boss:5, dev:4}, file:{sev:2,t:'以政府代建、最低收益承诺方式引进项目，实质形成政府隐性债务'}}, note:'soft_budget'},
+    {t:'只签框架协议，不承诺兜底', n:'投资方可能不来了，但风险可控。',
+     fx:{pol:{boss:-2, rep:1}, ind:{sentiment:-2}}, note:'debt_sustain'},
+    {t:'要求投资方先出一半资本金', n:'谈得下来就是好项目，谈不下来就黄了。',
+     fx:{pol:{boss:-1, dev:-1, rep:2}, taxBase:2500}, note:'ppp'}
+  ]
+},
+{
+  id:'carbon', title:'能耗双控指标压下来',
+  text:'省里把能耗双控指标分解到县，要求单位 GDP 能耗下降 3.5%。县里刚引进的两个项目都是高耗能，一个是建材，一个是化工。',
+  w:5, mo:[5,6,11], act:3,
+  opts:[
+    {t:'压减高耗能项目，保指标', n:'税收和投资都受影响。',
+     fx:{taxBase:-7000, env:3, pol:{rep:3, dev:-3}}, note:'externality'},
+    {t:'争取"新增可再生能源不纳入考核"', n:'要上光伏和风电，得先投钱。',
+     fx:{cash:-2000, env:2, pol:{boss:1, rep:1}}, note:'pigou'},
+    {t:'先保住项目，指标明年再说', n:'今年过得去，明年更难。',
+     fx:{env:-3, pol:{dev:2}, file:{sev:1,t:'能耗双控指标未完成，以项目为由申请缓考核'}}, note:'externality'}
+  ]
+},
+{
+  id:'exam_security', title:'高考保障',
+  text:'高考还有两周，考点周边的交通、电力、噪音都要保障。教育局报了一个 380 万的保障方案，说"往年都是这么花的"。',
+  w:5, mo:[5,6],
+  opts:[
+    {t:'按方案批', n:'花得不算多，但要说清楚花在哪。',
+     fx:{cash:-380, pol:{sat:2}}, note:'budget_exec'},
+    {t:'砍一半，只保电力和交通', n:'够用，但没人敢保证。',
+     fx:{cash:-190, pol:{sat:0.5}}, note:'performance'},
+    {t:'要求相关部门在既有经费里解决', n:'部门会抱怨，但这是常规工作。',
+     fx:{pol:{unity:-2, rep:1}}, note:'rigidity'}
+  ]
+},
+{
+  id:'talent_quota', title:'引进人才要编制',
+  text:'县医院和中学同时提出引进 30 名硕士，要求解决事业编制。编办说：编制总量锁死，只能从别的单位调剂。',
+  w:4, mo:[3,4,10,11],
+  opts:[
+    {t:'从空编单位调剂，给编制', n:'人才进来了，被调剂的单位有意见。',
+     fx:{staff:30, pol:{sat:2, unity:-2}}, note:'rigidity'},
+    {t:'用"员额制"聘用，不给编制', n:'钱花得少，但留不住人。',
+     fx:{cash:-300, pol:{sat:1}}, note:'government_purchase'},
+    {t:'不解决，让市场招人', n:'医院和学校继续缺人。',
+     fx:{pol:{sat:-2}}, note:'fiscal_capacity'}
+  ]
+},
+{
+  id:'school_capacity', title:'开学前学位告急',
+  text:'教育局报上来：县城三所小学一年级报名超标 1,200 人，教室和老师都不够。开学只剩一个月。',
+  w:6, mo:[7,8], when:()=>{ const r = minsheng().find(x=>x.k==='edu'); return r && !r.ok; },
+  opts:[
+    {t:'腾退办公用房改教室，先顶上', n:'能开学，但条件差，家长有意见。',
+     fx:{cash:-800, pol:{sat:1}}, note:'public_good'},
+    {t:'启动新校区建设（来不及，先借读）', n:'借读到邻校，家长天天投诉。',
+     fx:{cash:-1500, proj:'school', pol:{sat:-2}}, note:'oates'},
+    {t:'严格控制入学资格，把外来务工子女挡在门外', n:'数字好看了，代价是谁承担？',
+     fx:{pol:{sat:-5, rep:-1}, file:{sev:2,t:'以资格审核为由限制随迁子女入学'}}, note:'equalization'}
+  ]
+},
+{
+  id:'hospital_bed', title:'县医院床位爆满',
+  text:'县医院住院部走廊加床到 60 张，院长说再这样下去要出事。新建住院楼要 1.28 亿、16 个月。',
+  w:5, mo:[1,2,11,12], when:()=>{ const r = minsheng().find(x=>x.k==='med'); return r && !r.ok; },
+  opts:[
+    {t:'立项新建住院楼', n:'治本，但钱和工期都要认。',
+     fx:{proj:'hosp', pol:{sat:2}}, note:'public_good'},
+    {t:'先加开临时病区，压一压', n:'花小钱买时间，问题还在。',
+     fx:{cash:-900, pol:{sat:0.5}}, note:'performance'},
+    {t:'让病人往市里转', n:'医院压力小了，群众路费和意见都上来了。',
+     fx:{pol:{sat:-3}}, note:'fiscal_gap'}
+  ]
+},
+{
+  id:'water_quality', title:'自来水发黄',
+  text:'城北三个小区自来水发黄，居民把视频发到了网上。供水公司说是管网老化，改造要 6,400 万。',
+  w:5, mo:[5,6,7,8], when:()=>{ const r = minsheng().find(x=>x.k==='water'); return r && !r.ok; },
+  opts:[
+    {t:'立项城乡供水一体化', n:'一次性解决，但要占专项债额度。',
+     fx:{proj:'water', pol:{sat:2}}, note:'public_good'},
+    {t:'先冲洗管网、加大消毒，压舆情', n:'暂时压住，明年还会黄。',
+     fx:{cash:-260, pol:{sat:-1, rep:-1}}, note:'performance'},
+    {t:'对外说"检测合格"，等风头过去', n:'风险最大的选项。',
+     fx:{pol:{sat:-3, rep:-2}, file:{sev:2,t:'供水水质投诉未如实处置'}}, note:'moral_hazard'}
+  ]
+},
+{
+  id:'rural_bridge', title:'村桥成了危桥',
+  text:'三个村的必经之桥被鉴定为四类危桥，限载 5 吨。村民绕行 8 公里，秋收的粮食运不出去。',
+  w:5, mo:[8,9,10],
+  opts:[
+    {t:'列入四好农村路，马上修', n:'钱不多，办的是实事。',
+     fx:{cash:-1800, pol:{sat:3}}, note:'public_good'},
+    {t:'先设警示牌、限行，明年再说', n:'不出事就行。',
+     fx:{pol:{sat:-1.5}}, note:'performance'},
+    {t:'让乡镇自己想办法', n:'乡镇没有这笔钱。',
+     fx:{pol:{sat:-2.5, unity:-2}}, note:'fiscal_gap'}
+  ]
+},
+{
+  id:'garbage', title:'垃圾填埋场快满了',
+  text:'县垃圾填埋场剩余库容只够 10 个月。建焚烧厂要 3.2 亿，环评还有阻力；跨县转运每吨 180 元。',
+  w:5, mo:[3,4,9,10],
+  opts:[
+    {t:'上焚烧项目', n:'一次性投入大，但解决十年。',
+     fx:{cash:-4000, debt:{amt:28000,rate:3.2,type:'special'}, env:{quality:4}, pol:{sat:1}}, note:'public_good'},
+    {t:'跨县转运，先撑过去', n:'每吨 180 元，一年多花 3,000 万。',
+     fx:{cash:-3000, env:{quality:-2}}, note:'fiscal_gap'},
+    {t:'降低分类标准，能埋就埋', n:'省钱，但环保督察迟早来。',
+     fx:{env:{quality:-6}, pol:{rep:-2}, file:{sev:2,t:'垃圾处理未按标准运行'}}, note:'externality'}
+  ]
+},
+{
+  id:'nursing_home', title:'养老床位排队',
+  text:'县福利院排队 200 多人，民办养老院收费 3,800 元/月，农村老人住不起。民政局建议公建民营。',
+  w:4, mo:[2,3,9,10],
+  opts:[
+    {t:'公建民营，政府补运营', n:'花小钱办大事，但要长期补。',
+     fx:{cash:-600, proj:'elder', pol:{sat:3}}, note:'government_purchase'},
+    {t:'自己建自己运营', n:'建成后每年运营补贴是个无底洞。',
+     fx:{proj:'elder', pol:{sat:2, unity:-1}}, note:'soft_budget'},
+    {t:'鼓励家庭养老，发点补贴', n:'成本最低，覆盖最广。',
+     fx:{cash:-400, pol:{sat:1.5}}, note:'equalization'}
+  ]
+},
+{
+  id:'kindergarten_fee', title:'民办幼儿园涨价',
+  text:'三家民办园同时把保教费从 1,200 涨到 1,800 元/月，家长在教育局门口聚集。公办园只有 720 个普惠学位。',
+  w:4, mo:[8,9],
+  opts:[
+    {t:'建公办园，扩普惠学位', n:'治本。',
+     fx:{proj:'kinder', pol:{sat:2}}, note:'public_good'},
+    {t:'给民办园发普惠补贴，限价', n:'财政掏钱换限价，可持续性存疑。',
+     fx:{cash:-900, pol:{sat:2}}, note:'government_purchase'},
+    {t:'不管，让市场定价', n:'家长不会忘。',
+     fx:{pol:{sat:-3}}, note:'fiscal_illusion'}
+  ]
+},
+{
+  id:'teacher_shortage', title:'乡村教师缺口 86 人',
+  text:'教育局统计：乡村学校缺编 86 人，主要缺英语、音乐、体育。特岗教师每人每年 6 万，要县里配套一半。',
+  w:4, mo:[6,7,8],
+  opts:[
+    {t:'招 86 名特岗教师，县里配套', n:'补上人，支出每年多 258 万。',
+     fx:{cash:-258, staff:86, pol:{sat:2}}, note:'fiscal_capacity'},
+    {t:'走教、支教，一个老师跑三个学校', n:'省钱，但老师撑不住。',
+     fx:{cash:-80, pol:{sat:-1}}, note:'performance'},
+    {t:'撤并小规模学校，集中办学', n:'效率高，孩子要走远路。',
+     fx:{cash:400, pol:{sat:-2.5}, file:{sev:1,t:'撤并学校未充分征求家长意见'}}, note:'oates'}
+  ]
+},
+{
+  id:'budget_hearing', title:'人大代表要审预算',
+  text:'人代会预算审查座谈会上，三位代表联名提出：教育支出占比连续两年下降，要求政府说明。会议纪要要报市人大。',
+  w:5, mo:[1,2],
+  opts:[
+    {t:'如实说明，承诺明年提高教育占比', n:'姿态好，但明年必须兑现。',
+     fx:{pol:{rep:2, sat:2}, flag:'eduPromise'}, note:'budget_exec'},
+    {t:'解释为"口径调整"，实际没减', n:'糊弄过去，代表不傻。',
+     fx:{pol:{rep:-2, sat:-2}}, note:'fiscal_illusion'},
+    {t:'当场追加教育经费 1,500 万', n:'用钱换信任，但挤占别的支出。',
+     fx:{cash:-1500, pol:{sat:3, rep:1}}, note:'public_good'}
+  ]
+},
+{
+  id:'audit_back', title:'审计整改回头看',
+  text:'审计局对去年问题整改情况"回头看"，发现三项未整改到位，要求 15 日内说明。',
+  w:5, mo:[4,5,10,11],
+  opts:[
+    {t:'逐项整改，该退的退、该追的追', n:'得罪人，但过得去。',
+     fx:{cash:-600, pol:{rep:2, unity:-2}}, note:'performance'},
+    {t:'写个说明，承诺"持续推进"', n:'过关了，档案上多一笔。',
+     fx:{pol:{rep:-1}, file:{sev:2,t:'审计整改不到位，以说明代替整改'}}, note:'budget_exec'},
+    {t:'先整改最容易的两项', n:'半吊子。',
+     fx:{cash:-200, pol:{rep:0.5}}, note:'performance'}
+  ]
+},
+{
+  id:'debt_maturity', title:'城投债到期高峰',
+  text:'平台公司今年到期债务 4.2 亿，账上只有 1.1 亿。银行说可以续贷，但要政府出承诺函。',
+  w:6, mo:[3,4,5,6],
+  opts:[
+    {t:'出承诺函，先续上', n:'今天不出事，明天账更重。',
+     fx:{debt:{amt:31000,rate:5.8,type:'implicit'}, pol:{rep:-1}, file:{sev:2,t:'违规出具政府承诺函'}}, note:'soft_budget'},
+    {t:'财政挤 1 亿帮它还', n:'真金白银，但三保就紧了。',
+     fx:{cash:-10000, pol:{rep:1}}, note:'debt_sustain'},
+    {t:'让平台自己市场化转型', n:'阵痛，但方向对。',
+     fx:{pol:{rep:-1, dev:-2}, ind:{sentiment:-4}}, note:'platform'}
+  ]
+},
+{
+  id:'platform_guarantee', title:'平台公司要注资',
+  text:'城投公司资产负债率 78%，银行要求追加资本金 2 亿才肯放款。董事长说：不给就断了。',
+  w:5, mo:[5,6,7,8],
+  opts:[
+    {t:'注入土地资产，账面做实', n:'纸面好看了，实际风险还在。',
+     fx:{fund:-8000, debt:{amt:20000,rate:5.8,type:'implicit'}}, note:'land_finance'},
+    {t:'财政直接注资', n:'真金白银填窟窿。',
+     fx:{cash:-9000, pol:{rep:1}}, note:'soft_budget'},
+    {t:'不注资，让它自己瘦身', n:'短期难看的数字，长期正确的方向。',
+     fx:{pol:{rep:-2, dev:-2}}, note:'platform'}
+  ]
+},
+{
+  id:'land_revenue_drop', title:'土地流拍了',
+  text:'计划出让的三宗商住用地全部流拍。原计划回款 3.6 亿，现在基金账上没有这笔钱，两个在建项目等着付款。',
+  w:6, mo:[5,6,9,10,11],
+  opts:[
+    {t:'降价再挂一次', n:'能卖出去，但地价下去了，后面更难。',
+     fx:{fund:18000, pol:{dev:-2}, ind:{warm:-3}}, note:'land_finance'},
+    {t:'让平台公司托底拿地', n:'账面回款了，钱从左手到右手。',
+     fx:{fund:24000, debt:{amt:24000,rate:5.8,type:'implicit'}, file:{sev:3,t:'平台公司托底拿地，虚增土地出让收入'}}, note:'land_finance'},
+    {t:'暂缓出让，先保在建项目', n:'工程款欠着，施工方会来要。',
+     fx:{pol:{rep:-1}, file:{sev:1,t:'政府投资项目工程款拖欠'}}, note:'fiscal_gap'}
+  ]
+},
+{
+  id:'social_unrest', title:'拆迁户堵了工地',
+  text:'城东片区 30 多户拆迁户认为补偿标准过低，堵住工地大门，项目停工。他们要求按新标准重签协议。',
+  w:6, mo:[3,4,5,9,10],
+  opts:[
+    {t:'按新标准补差，一次了结', n:'多花钱，但把事情解决在县里。',
+     fx:{cash:-2600, pol:{sat:3, pet:-15}}, note:'public_good'},
+    {t:'依法依规，维持原协议', n:'站得住，但矛盾会往上走。',
+     fx:{pol:{pet:12, sat:-2}}, note:'fiscal_capacity'},
+    {t:'让开发商出这笔钱', n:'开发商不会白出，后面会在别处找回来。',
+     fx:{pol:{dev:-3, pet:5}, file:{sev:1,t:'将政府责任转嫁企业'}}, note:'ppp'}
+  ]
+},
+{
+  id:'safety_check', title:'安全生产大检查',
+  text:'市里部署安全生产大检查，要求两周内排查全部规上企业。安监局只有 6 个人，专业力量不足。',
+  w:4, mo:[6,7,12],
+  opts:[
+    {t:'购买第三方服务，专业排查', n:'花钱买专业，隐患查得出来。',
+     fx:{cash:-420, pol:{rep:2}}, note:'government_purchase'},
+    {t:'抽调各部门人员组成检查组', n:'声势大，专业性弱。',
+     fx:{pol:{unity:-2, rep:1}}, note:'performance'},
+    {t:'重点查几家，其余自查自报', n:'形式上完成，风险自己担。',
+     fx:{pol:{rep:-1}, file:{sev:2,t:'安全检查走过场，未覆盖全部企业'}}, note:'moral_hazard'}
+  ]
+},
+{
+  id:'statistics_pressure', title:'统计数据要"好看一点"',
+  text:'市里通报我县固定资产投资增速全市倒数第二。统计局局长来汇报：有几个项目可以"提前入库"。',
+  w:5, mo:[1,7,10,11],
+  opts:[
+    {t:'据实上报，接受排名靠后', n:'数字难看，但账是真的。',
+     fx:{pol:{rep:-2, boss:-1}}, note:'fiscal_capacity'},
+    {t:'同意提前入库，把数做上去', n:'排名上去了，风险记在档案里。',
+     fx:{pol:{rep:2, boss:2}, file:{sev:3,t:'授意统计造假，虚增固定资产投资'}}, note:'moral_hazard'},
+    {t:'不下指令，让统计局依法处理', n:'不落话柄，也不得罪人。',
+     fx:{pol:{rep:1}}, note:'budget_exec'}
+  ]
+},
+{
+  id:'central_inspect', title:'中央环保督察进驻',
+  text:'督察组进驻我省，重点看污水直排、垃圾处理、大气污染。县里有两处历史遗留问题没解决。',
+  w:5, mo:[4,5,9,10],
+  opts:[
+    {t:'主动整改，该停的停、该建的建', n:'疼一次，过关。',
+     fx:{cash:-3200, env:{quality:8}, pol:{rep:2}}, note:'externality'},
+    {t:'突击遮盖，先应付过去', n:'督察组不是第一次来。',
+     fx:{pol:{rep:-3}, file:{sev:3,t:'环保督察期间弄虚作假'}}, note:'moral_hazard'},
+    {t:'如实报告困难，申请上级支持', n:'诚实，但可能被点名。',
+     fx:{pol:{rep:1, sat:1}, env:{quality:2}}, note:'fiscal_capacity'}
+  ]
+},
+{
+  id:'talent_loss', title:'骨干医生被市里挖走',
+  text:'县医院 5 名主治医师集体辞职去市里，带走了两个科室的技术骨干。院长说：待遇差一倍，留不住。',
+  w:4, mo:[3,4,9,10],
+  opts:[
+    {t:'提高绩效工资，用钱留人', n:'见效快，支出刚性上去了。',
+     fx:{cash:-560, pol:{sat:1}}, note:'rigidity'},
+    {t:'给编制、给住房、给子女入学', n:'综合手段，成本更高但更有效。',
+     fx:{cash:-800, staff:5, pol:{sat:2}}, note:'fiscal_capacity'},
+    {t:'靠情怀留人，加强思想工作', n:'人还是会走。',
+     fx:{pol:{sat:-1}}, note:'performance'}
+  ]
+}
+];
+/* =====================================================================
+   状态与模型
+   ===================================================================== */
+let S = null;
+let UI = { tab:'over', agenda:null, modal:null };
+
+function newState(name, place){
+  const st = {
+    v:1, name, place, month:1, year:1, over:false, ending:null,
+    cash:15000, fund:12000, reserve:0,
+    staff:STAFF0, pop:POP, quota:Math.round(STAFF0*1.04),
+    rev:{ vat:4200, cit:1800, pit:800, prop:1200, other:2000, tg:11500, ts:2500 },
+    taxBase:TAXB0,
+    debt:[
+      {amt:220000, rate:5.8, type:'implicit', n:'存量隐性债务（平台）'},
+      {amt:60000,  rate:3.2, type:'special',  n:'专项债券'}
+    ],
+    projects:[],
+    fiscal:{
+      selfSuff:0.42, rigidity:0, debtRatio:0, sanbao:1, execRate:0,
+      landDep:0, perfScore:52, ppp:0, subsidy:0, nonTaxPush:0,
+      idleCleared:0, assetSold:0, landRevY:0, expY:0, revY:0
+    },
+    env:{ quality:56 },
+    ind:{ warm:0, sentiment:50 },
+    politics:{ rep:50, boss:50, unity:55, sat:50, pet:50 },
+    prov:null, dt:null, assetLeft:24000, idleLeft:8000,
+    log:[], seen:{}, flags:{}, eventQueue:[], monthLog:null,
+    history:[]
+  };
+  return st;
+}
+
+/* ---------- 收入 ---------- */
+function taxMonth(flat){
+  const act = clamp(0.82 + S.ind.sentiment/500 + S.ind.warm*0.012, 0.7, 1.2);
+  const base = S.taxBase * TAX_RATE * act;
+  /* flat=true 用于年度口径：去掉季节波动，否则"年收入"会随当前月份上下跳，
+     自给率、债务率、考核分也跟着跳——这是错误的口径混用 */
+  const q = flat ? {} : (SEASON[(S.month||1)-1] || {});
+  return {
+    vat:  base*0.42*(q.vat  ||1),
+    cit:  base*0.18*(q.cit  ||1),
+    pit:  base*0.08*(q.pit  ||1),
+    prop: base*0.13*(q.prop ||1),
+    other:base*0.19*(q.other||1)
+  };
+}
+function revTotal(flat){
+  const t = taxMonth(flat);
+  const sum = t.vat+t.cit+t.pit+t.prop+t.other;
+  return sum + S.rev.tg + S.rev.ts + (S.fiscal.nonTaxPush>0 ? 0 : 0);
+}
+/* 一次性收支台账：议程、事件、资产处置全部记在这里，月底并入账目
+   这是学生最容易看不懂的地方——"办的事"和"账上的数"必须能在同一张表里对上 */
+let EX = [];
+function addEx(label, amt, acc){
+  if(!amt || Math.abs(amt) < 0.5) return;
+  if(acc === 'fund') S.fund += amt; else S.cash += amt;
+  EX.push({label, amt, acc: acc || 'cash'});
+}
+
+function revItems(){
+  const t = taxMonth();
+  return [
+    ['增值税（地方分享）', t.vat,   '增值税按 50% 分享给地方，随工业与消费景气波动，是本县最稳定的税源。'],
+    ['企业所得税（地方分享）', t.cit, '企业所得税地方分享 40%。企业利润下滑时跌得比增值税快。'],
+    ['个人所得税（地方分享）', t.pit, '个税地方分享 40%。主要来自机关事业单位工资与少数高薪岗位。'],
+    ['房产税·城镇土地使用税', t.prop, '财产行为税，税基是存量房产与土地，跟经济景气关系不大。'],
+    ['城建税·资源税·其他', t.other, '城建税随增值税附征；资源税来自砂石、建材。'],
+    ['一般性转移支付', S.rev.tg, '不指定用途、可统筹使用，是财力性补助。占比越高，越说明本地自己挣不出钱。'],
+    ['专项转移支付', S.rev.ts, '指定用途、专款专用，不能拿来发工资。这就是"打酱油的钱不能买醋"。']
+  ];
+}
+
+/* ---------- 支出 ---------- */
+function wageBill(){ return S.staff * WAGE_STD; }
+function opsBill(){ return OPS_BASE * (1 + 0.02*(S.year-1)); }
+function liveBill(){ return (S.pop || POP) * LIVE_STD; }
+function interestBill(){
+  return S.debt.reduce((a,d)=> a + d.amt*d.rate/1200, 0);
+}
+function expItems(){
+  return [
+    ['工资福利支出（' + fmt(S.staff) + ' 人）', wageBill(), '财政供养人员工资、津补贴、社保单位缴费。人数一旦增加，很难再减下来——这是最典型的支出刚性。'],
+    ['机关运转经费', opsBill(), '办公、水电、差旅、会议、"三公"经费。唯一压得动的一块，但压多了队伍会散。'],
+    ['基本民生支出', liveBill(), '教育、社保、卫生健康等按人头算的刚性支出，随人口自然增长。'],
+    ['债务付息', interestBill(), '只算利息不算本金。利息是当年必须付的现金，本金可以展期——这就是"隐性债务"能拖下去的原因。'],
+    ['专项业务与对下转移', OTHER_BASE, '上级专项的配套、对乡镇的转移支付、各部门业务经费。有一定弹性。'],
+    ['PPP 支出责任', S.fiscal.ppp/12*0.35, 'PPP 不是不花钱，是把支出推到未来。这部分要计入未来年度预算。']
+  ].filter(r => !(r[0].indexOf('PPP') === 0 && r[1] < 0.5));
+}
+function expTotal(){
+  return wageBill()+opsBill()+liveBill()+interestBill()+OTHER_BASE+S.fiscal.ppp/12*0.35;
+}
+
+/* ---------- 建成项目的产出 ---------- */
+function ramped(p){
+  const F = PROJ[p.id] || {};
+  if(p.ret === undefined) p.ret = F.ret || 0;
+  if(p.tax === undefined) p.tax = F.tax || 0;
+  if(p.mnt === undefined) p.mnt = F.mnt || 0;
+  const lag = F.lag || 0;
+  if(!lag) return 1;
+  return Math.min(1, 0.45 + 0.55*((p.run||0)/lag));
+}
+/* 公共品供给：存量 + 建成项目。需求随人口增长——这就是为什么民生投入停不下来。 */
+const SUPPLY = {
+  school:['edu',2400], primary:['edu',1500], kinder:['edu',1200], dig:['edu',1200],
+  hosp:['med',600], clinic:['med',900], chs:['med',250],
+  elder:['old',300],
+  water:['water',6], village:['water',2]
+};
+const MS_LINE = { edu:0.95, med:0.86, old:0.80, water:0.92 };
+const MS_NAME = { edu:'义务教育学位', med:'医疗床位', old:'养老床位', water:'供水保障率' };
+
+function minsheng(){
+  const S0 = { edu:52000, med:15600, old:3200 };
+  let sup = {...S0};
+  let water = 88;
+  for(const p of S.projects){
+    if(!p.done || p.cut) continue;
+    const m = SUPPLY[p.id];
+    if(!m) continue;
+    if(m[0] === 'water') water += m[1]; else sup[m[0]] += m[1];
+  }
+  const pop = S.pop || POP;
+  const dem = { edu: Math.round(pop*1450), med: Math.round(pop*500), old: Math.round(pop*10000*0.19*0.035) };
+  const rows = [
+    {k:'edu',  sup:sup.edu,  dem:dem.edu, unit:'个', cov:sup.edu/dem.edu,  cov0:sup.edu/dem.edu, line:MS_LINE.edu},
+    {k:'med',  sup:sup.med,  dem:dem.med, unit:'张', cov:sup.med/dem.med,  cov0:sup.med/dem.med, line:MS_LINE.med},
+    {k:'old',  sup:sup.old,  dem:dem.old, unit:'张', cov:sup.old/dem.old,  cov0:sup.old/dem.old, line:MS_LINE.old},
+    {k:'water',sup:null,     dem:null,    unit:'',   cov:water/100,        cov0:water/100,       line:MS_LINE.water}
+  ];
+  rows.forEach(r=>{ r.ok = r.cov >= r.line; r.label = MS_NAME[r.k]; });
+  return rows;
+}
+
+function projAnnual(){
+  let ret = 0, retFund = 0, tax = 0, mnt = 0;
+  for(const p of S.projects){
+    if(!p.done) continue;
+    const r = ramped(p);
+    const v = (p.ret||0) * r;
+    if((p.retKind||'gen') === 'fund') retFund += v; else ret += v;
+    tax += (p.tax||0) * r;
+    mnt += (p.mnt||0);
+  }
+  return {ret, retFund, tax, mnt, net: ret + retFund + tax - mnt};
+}
+
+/* ---------- 指标 ---------- */
+function annualRev(){ const p = projAnnual(); return (revTotal(true) + p.ret + p.retFund + p.tax)*12; }
+function annualExp(){ const p = projAnnual(); return (expTotal() + p.mnt)*12; }
+function debtTotal(){ return S.debt.reduce((a,d)=>a+d.amt,0); }
+function comprehensive(){ return annualRev() + (S.fiscal.landRevY||0); }
+
+function calcFiscal(){
+  const ar = annualRev(), ae = annualExp();
+  S.fiscal.selfSuff = ar>0 ? clamp((ar - (S.rev.tg+S.rev.ts)*12)/ae, 0, 1.2) : 0;
+  S.fiscal.rigidity = ae>0 ? clamp((wageBill()+opsBill()+liveBill()+interestBill())*12/ae, 0, 1) : 0;
+  S.fiscal.debtRatio = comprehensive()>0 ? debtTotal()/comprehensive()*100 : 0;
+  S.fiscal.landDep = comprehensive()>0 ? (S.fiscal.landRevY||0)/comprehensive() : 0;
+  S.fiscal.execRate = S.fiscal.expY>0 ? clamp(S.fiscal.expY/Math.max(1,ae/12*Math.max(1,S.month-1)), 0, 1.15) : 0;
+}
+
+function healthScore(){
+  const f = S.fiscal;
+  let s = 55;
+  s += (f.selfSuff-0.40)*60;
+  s += (0.70-f.rigidity)*45;
+  s -= Math.max(0, f.debtRatio-60)*0.45;
+  s += (S.fiscal.sanbao-1)*100;
+  s += (S.env.quality-50)*0.22;
+  s += (S.fiscal.perfScore-50)*0.24;
+  s += (S.politics.sat-50)*0.18;
+  return clamp(s, 0, 100);
+}
+
+/* =====================================================================
+   月度结算
+   ===================================================================== */
+function monthTick(){
+  // ① 建成项目先运行：收益、税收、维护费
+  let pRet = 0, pRetF = 0, pTax = 0, pMnt = 0;
+  for(const p of S.projects){
+    if(!p.done) continue;
+    p.run = (p.run||0) + 1;
+    const r = ramped(p);
+    const v = (p.ret||0)/12*r;
+    if((p.retKind||'gen') === 'fund') pRetF += v; else pRet += v;
+    pTax += (p.tax||0)/12*r;
+    pMnt += (p.mnt||0)/12;
+  }
+  S.fund += pRetF;
+
+  // ② 常规收支
+  const baseInc = revTotal();
+  const inc = baseInc + pRet + pTax;
+  const interest = interestBill();
+
+  // ③ 支付顺序：工资 → 运转 → 民生 → 项目维护 → 专项业务 → 付息
+  let pool = S.cash + inc;
+  const pay = (need) => { const q = Math.min(need, Math.max(0, pool)); pool -= q; return q; };
+  const wPaid = pay(wageBill()), oPaid = pay(opsBill()), lPaid = pay(liveBill());
+  const mPaid = pay(pMnt), xPaid = pay(OTHER_BASE), iPaid = pay(interest);
+
+  const gapW = wageBill()-wPaid, gapO = opsBill()-oPaid, gapL = liveBill()-lPaid;
+  const gapM = pMnt-mPaid, gapI = interest-iPaid;
+  const gap = gapW+gapO+gapL+gapI;
+
+  S.cash = pool;
+  S.fiscal.expY += (wPaid+oPaid+lPaid+mPaid+xPaid+iPaid);
+  S.fiscal.revY += inc;
+
+  if(gapW > 1 || gapL > 1){
+    S.fiscal.sanbao = clamp(S.fiscal.sanbao - (gapW>1?0.12:0) - (gapL>1?0.08:0), 0, 1);
+    S.politics.sat -= (gapW>1?3:0)+(gapL>1?2.5:0);
+    S.politics.rep -= 2;
+    S.log.unshift({m:S.month, t:`三保出现缺口 ${fmtW(gap)}。${gapW>1?'工资未足额发放；':''}${gapL>1?'基本民生支出被压减。':''}`, c:'bad'});
+  } else {
+    S.fiscal.sanbao = clamp(S.fiscal.sanbao + 0.02, 0, 1);
+  }
+  if(gapM > 1){
+    S.env.quality -= 0.5; S.politics.sat -= 1.2;
+    S.log.unshift({m:S.month, t:`项目维护费欠付 ${fmtW(gapM)}，部分设施停摆。建得起、养不起，账就是这么坏掉的。`, c:'bad'});
+  }
+  if(gapI > 1){
+    S.debt[0].amt += gapI;
+    S.politics.rep -= 1.5;
+    S.log.unshift({m:S.month, t:`利息欠付 ${fmtW(gapI)}，按合同滚入本金。债务余额被动增加。`, c:'bad'});
+  }
+
+  // ④ 工程款
+  const projPay = payProjects();
+
+  // ⑤ 自然变化
+  S.ind.sentiment = clamp(S.ind.sentiment + (S.env.quality>55?0.3:-0.5), 0, 100);
+  S.env.quality = clamp(S.env.quality + (S.flags.pollute? -0.5 : 0.15), 0, 100);
+  S.fiscal.nonTaxPush = Math.max(0, S.fiscal.nonTaxPush-1);
+
+  calcFiscal();
+
+  const paidAll = wPaid+oPaid+lPaid+mPaid+xPaid+iPaid;
+  S.monthLog = {
+    inc, baseInc, pRet, pRetF, pTax, pMnt,
+    exp: expTotal() + pMnt,
+    gap, gapW, gapO, gapL, gapM, gapI,
+    wPaid, oPaid, lPaid, mPaid, xPaid, iPaid, projPay,
+    extra: EX.slice(),
+    cash0: (S._cash0 !== undefined ? S._cash0 : S.cash),
+    tbDelta: Math.round(S.taxBase - (S._tb0 === undefined ? S.taxBase : S._tb0)),
+    net: inc - (paidAll + projPay)
+  };
+  S.monthLog.netAll = S.cash - S.monthLog.cash0;
+  S.prev = {
+    inc: revItems().map(r=>r[1]),
+    exp: expItems().map(r=>r[1]),
+    pRet, pTax, pMnt,
+    incTotal: inc,
+    expTotal: expTotal() + pMnt
+  };
+
+  S.log.unshift({m:S.month, t:`月度结算：收入 ${fmtW(inc)}，支出 ${fmtW(paidAll + projPay)}，常规净流量 ${(S.monthLog.net<0?'-':'+')+fmtW(Math.abs(S.monthLog.net))}。`, c: S.monthLog.net<0?'':'good'});
+  S._busy = false;
+  return S.monthLog;
+}
+
+function payProjects(){
+  let paid = 0;
+  for(const p of S.projects){
+    if(p.done) continue;
+    if(p.paused) continue;
+    const per = p.cost / p.months;
+    if(S.cash >= per){
+      S.cash -= per; paid += per;
+      p.paid += per; p.left--;
+      if(p.left <= 0){
+        p.done = true; p.run = 0;
+        const F = PROJ[p.id] || {};
+        if(F.out){ S.politics.sat += 1.6; S.flags.pubIndex = (S.flags.pubIndex||0) + (Object.values(F.out).reduce((a,b)=>a+b,0))/8; }
+        if(F.envCost){ S.env.quality -= 4; }
+        S.log.unshift({m:S.month, t:`「${F.n||p.id}」建成投用。${F.ret?'预计年经营收益 '+fmtW(F.ret)+'、新增税收 '+fmtW(F.tax||0)+'。':'属于纯公益性项目，此后每年维护费 '+fmtW(F.mnt||0)+'。'}`, c:'good'});
+      }
+    } else {
+      p.stalled = true;
+    }
+  }
+  return paid;
+}
+
+/* ---------- 年度考核 ---------- */
+function verdict(score, f){
+  const P = S.politics || {};
+  const msBad = minsheng().filter(r=>!r.ok).length;
+  let grade = score>=82?'A':score>=70?'B':score>=55?'C':'D';
+  // 约束性指标：欠 1–2 项封顶 B，欠 3 项及以上封顶 C（分数再高也不评优）
+  if(msBad >= 3 && (grade==='A'||grade==='B')) grade = 'C';
+  else if(msBad >= 1 && grade==='A') grade = 'B';
+  const okPol = (P.rep===undefined || P.rep>=52) && (P.boss===undefined || P.boss>=48);
+  const okMs = msBad <= 1;   // 四项里至少三项达标
+  // 民生欠账只压等级、堵提拔，不单独构成免职理由——免职只看真出事（三保断裂、债务爆表、严重违纪）
+  const keepScore = Math.min(100, score + (msBad ? Math.min(10, msBad*2.5) : 0));
+  const next =
+    (f.sanbao<0.8 || f.debtRatio>130 || (!okPol && P.boss!==undefined && P.boss<20)) ? 'dismiss' :
+    (score>=70 && f.sanbao>=0.95 && f.debtRatio<105 && okPol && okMs) ? 'promote' :
+    keepScore>=48 ? 'keep' : 'dismiss';
+  return {grade, next, msBad, okMs, keepScore};
+}
+
+/* 责任档案的倒查风险：档案越重、拖得越久，概率越高 */
+function auditRisk(){
+  const L = (S.flags && S.flags.fileList) || [];
+  if(!L.length) return 0;
+  const yr = f => { const y = parseInt(String(f.m||'').split('/')[0], 10); return isNaN(y) ? S.year : y; };
+  return Math.min(0.55, L.reduce((a,f)=> a + 0.06*(f.sev||1) + 0.03*Math.max(0, S.year - yr(f)), 0));
+}
+
+/* 年度考核明细：一项都不藏。yearReport 与「考核」页共用同一份计算 */
+function scoreBreakdown(){
+  calcFiscal();
+  const f = S.fiscal;
+  ['selfSuff','rigidity','debtRatio','landDep','execRate','sanbao','perfScore','nonTaxPush'].forEach(k=>{
+    if(!Number.isFinite(f[k])) f[k] = (k==='sanbao') ? 1 : 0;
+  });
+  const doneAll = S.projects.filter(p=>p.done && !p.cut);
+  const done = doneAll.length;
+  const items = [
+    {k:'自给率', max:24, w:'24 分', v:(f.selfSuff*100).toFixed(1)+'%',
+     r:`(自给率 − 30%) ÷ 35%`, x:clamp((f.selfSuff-0.30)/0.35,0,1),
+     a:`自给率 30% 得 0 分，65% 及以上满分。你自有收入 ÷ 支出，说明能不能自己养活自己。`,
+     up:'压支出、培育税源、提高税收征管效率'},
+    {k:'债务率', max:24, w:'24 分', v:f.debtRatio.toFixed(0)+'%',
+     r:`(170% − 债务率) ÷ 80%`, x:clamp((170-f.debtRatio)/80,0,1),
+     a:`债务率 170% 得 0 分，90% 及以下满分。债务余额 ÷ 综合财力，说明你借了多少未来。越低越好。`,
+     up:'压减债务、置换降息、把综合财力做大'},
+    {k:'三保保障率', max:18, w:'18 分', v:(f.sanbao*100).toFixed(1)+'%',
+     r:`三保保障率 × 18`, x:clamp(f.sanbao,0,1),
+     a:`实际支付的工资、运转、民生 ÷ 应支付。这是底线项，欠一分就扣一分，低于 80% 直接免职。`,
+     up:'付息和专项业务往后排，先保工资、运转、民生'},
+    {k:'刚性支出占比', max:10, w:'10 分', v:(f.rigidity*100).toFixed(1)+'%',
+     r:`(88% − 刚性) ÷ 18%`, x:clamp((0.88-f.rigidity)/0.18,0,1),
+     a:`刚性支出占 88% 得 0 分，70% 及以下满分。刚性越高，你越没有调结构的余地。`,
+     up:'压减非刚性支出、控制新增项目和人员'},
+    {k:'环境质量', max:8, w:'8 分', v:S.env.quality.toFixed(0),
+     r:`(环境 − 40) ÷ 40`, x:clamp((S.env.quality-40)/40,0,1),
+     a:`环境指数 40 得 0 分，80 及以上满分。项目有环境成本，欠付维护费也会拉低它。`,
+     up:'建污水、绿地类项目，别让项目维护欠费'},
+    {k:'群众满意度', max:8, w:'8 分', v:S.politics.sat.toFixed(0),
+     r:`(满意度 − 40) ÷ 45`, x:clamp((S.politics.sat-40)/45,0,1),
+     a:`满意度 40 得 0 分，85 及以上满分。它跟着民生支出、接访、公共服务走。`,
+     up:'保民生、接访、办学校和医院'},
+    {k:'预算绩效', max:8, w:'8 分', v:f.perfScore.toFixed(0),
+     r:`(绩效分 − 45) ÷ 45`, x:clamp((f.perfScore-45)/45,0,1),
+     a:`绩效分 45 得 0 分，90 及以上满分。它看你有没有认真做绩效评价、审计整改。`,
+     up:'做预算绩效评价、配合审计并整改'},
+    {k:'办成的事', max:6, w:'每项 2 分，上限 6', v:done+' 个',
+     r:`建成项目数 × 2（最多 3 个）`, x:Math.min(done,3)/3,
+     a:`建成一个项目 2 分，最多算 3 个。办成 3 个以上不再加分——考核看的是有没有落地。`,
+     up:'立项并推进到完工'},
+    {k:'库款缓冲', max:4, w:'4 分', v:fmt(S.cash),
+     r:`(库款 − 6,000) ÷ 24,000`, x:clamp((S.cash-6000)/24000,0,1),
+     a:`库款 6,000 万得 0 分，3 亿及以上满分。账上有没有余粮，决定你明年能不能扛事。`,
+     up:'留足库款，别把余额花到 6,000 万以下'}
+  ];
+  items.forEach(it=> it.score = it.x * it.max);
+  const pens = [];
+  if(S.flags.rushSpend) pens.push({k:'突击花钱', d:-4, why:'年底为执行率集中付款'});
+  if(S.flags.taxBase) pens.push({k:'税基侵蚀', d:-5, why:'先征后返或违规减免'});
+  if(S.flags.offBook) pens.push({k:'账外支出', d:-4, why:'有支出未纳入预算管理'});
+  const ms = minsheng();
+  const msBad = ms.filter(r=>!r.ok);
+  if(msBad.length){
+    pens.push({k:'民生欠账', d:-Math.min(10, msBad.length*2.5),
+      why:msBad.map(r=>r.label+' '+(r.cov*100).toFixed(1)+'%').join('、')});
+  }
+  const P = S.politics;
+  if(P.rep >= 60) pens.push({k:'上级评价好', d:+3, why:`省级评价 ${P.rep.toFixed(0)}`});
+  else if(P.rep < 40) pens.push({k:'上级评价低', d:-4, why:`省级评价 ${P.rep.toFixed(0)}，低于 40`});
+  if(P.boss >= 60) pens.push({k:'主要领导认可', d:+2, why:`主要领导 ${P.boss.toFixed(0)}`});
+  else if(P.boss < 35) pens.push({k:'主要领导不认可', d:-5, why:`主要领导 ${P.boss.toFixed(0)}，低于 35`});
+  if(P.unity < 40) pens.push({k:'班子关系紧张', d:-3, why:`班子关系 ${P.unity.toFixed(0)}，低于 40`});
+  if(P.pet > 70) pens.push({k:'信访压力大', d:-4, why:`信访压力 ${P.pet.toFixed(0)}，高于 70`});
+  const raw = items.reduce((a,b)=>a+b.score,0) + pens.reduce((a,b)=>a+b.d,0);
+  return {items, pens, raw, score:clamp(raw,0,100), f};
+}
+
+function yearReport(){
+  const bd = scoreBreakdown();
+  const f = bd.f;
+  const risk = auditRisk();
+  const hit = risk > 0 && Math.random() < risk;
+  const score = clamp(bd.score - (hit ? 12 : 0), 0, 100);
+
+  const v = verdict(score, f);
+  const grade = v.grade;
+  let next = v.next;
+  // 主要领导红线给一次缓冲：第一次只约谈，第二年仍然如此才调整分工
+  const P0 = S.politics || {};
+  const keepScore0 = Math.min(100, score + (v.msBad ? Math.min(10, v.msBad*2.5) : 0));
+  const onlyBoss = f.sanbao >= 0.8 && f.debtRatio <= 130 && keepScore0 >= 48 && (P0.boss === undefined || P0.boss < 20);
+  let bossTalk = false;
+  if(next === 'dismiss' && onlyBoss && !S.bossWarned){ next = 'keep'; S.bossWarned = true; bossTalk = true; }
+  S.fiscal.score = score; S.fiscal.grade = grade; S.fiscal.scoreYear = S.year;
+  S.lastRep = {score, grade, f:{...f}, risk, hit, year:S.year, act:S.act};
+
+  return {score, grade, next, bossTalk, f:{...f}, cash:S.cash, fund:S.fund, debt:debtTotal(), bd, risk, hit};
+}
+
+/* =====================================================================
+   结局
+   ===================================================================== */
+const ENDINGS = {
+  promote_top:{t:'市长任满', k:'good',
+    d:'五年任期到点，省委组织部来做了一次全面考察。你在常委会上讲了三件事：账是怎么平的、债是怎么降的、哪些事这一届没做成。没有人追问第四件。离任那天，财政局长把账本合上，说："这本比您来的时候干净。"'},
+  promote:{t:'拟任县长', k:'good',
+    d:'市委组织部来考察，民主推荐和个别谈话都还顺利。公示期满，你被提名为县长候选人。交接那天，财政局长把一本新账放在你桌上，说："县长，这本比上一本还难。"'},
+  keep:{t:'继续分管财政', k:'mid',
+    d:'考核过了，但不算出彩。你继续分管财政，明年还是这本账。有些项目开了头，有些债还在那里。'},
+  dismiss:{t:'调整分工', k:'bad',
+    d:'常委会研究了分工调整。你不再分管财政，转去分管相对边缘的领域。宣布的那天，没有人多说什么。'},
+  collapse:{t:'三保断裂', k:'bad',
+    d:'连续三个月工资发不全，教师和医生先停了工。市里派了工作组进驻，财政由市里直管。你的任期在调查报告里被写成一段话。'},
+  debt:{t:'债务风险预警', k:'bad',
+    d:'债务率越过红线，省财政厅把你们县列入风险预警名单。新增融资被冻结，所有项目停工，你被约谈。'},
+  audit:{t:'问责', k:'bad',
+    d:'审计和巡视的问题线索被并案。你在任内签的字、批的钱，一笔一笔被摆到桌面上。'}
+};
+
+/* =====================================================================
+   渲染
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const TABS = [
+  ['over','总览'],['budget','预算'],['rev','收入'],['exp','支出'],
+  ['debt','债务'],['proj','项目'],['exam','考核'],['file','档案'],['book','图鉴']
+];
+
+function render(){
+  if(!S){ $('app').classList.add('hidden'); $('start').classList.remove('hidden'); return; }
+  const justOver = S.over && !UI.overShown;
+  if(justOver) UI.overShown = true;
+  if(!S.over) UI.overShown = false;
+  $('start').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('dock').classList.remove('hidden');
+  renderTop(); renderTabs(); renderMain(); renderDock();
+  if(justOver) window.scrollTo({top:0, left:0, behavior:'smooth'});
+}
+
+function renderTop(){
+  const dr = S.fiscal.debtRatio;
+  const sb = S.fiscal.sanbao;
+  $('topmeta').innerHTML = `
+    <div class="tm"><b>${S.year} 年 ${S.month} 月</b><span>${esc(S.place)} · ${ACT_ROLE[S.act||1]||'副县长'}</span></div>
+    <div class="tm ${S.cash<3000?'warn':''}"><b>${fmt(S.cash)}</b><span>一般公共预算库款（万）</span></div>
+    <div class="tm"><b>${fmt(S.fund)}</b><span>政府性基金余额（万）</span></div>
+    <div class="tm ${dr>100?'warn':dr<70?'ok':''}"><b>${dr.toFixed(0)}%</b><span>债务率</span></div>
+    <div class="tm ${sb<0.95?'warn':'ok'}"><b>${(sb*100).toFixed(0)}%</b><span>三保保障率</span></div>
+  `;
+}
+
+function renderTabs(){
+  const nFile = (S.flags.fileList||[]).length;
+  $('tabs').innerHTML = TABS.map(([k,n])=>{
+    const b = (k==='file'&&nFile)?`<span class="badge">${nFile}</span>`:'';
+    return `<button data-tab="${k}" class="${UI.tab===k?'on':''}">${n}${b}</button>`;
+  }).join('');
+  $('tabs').querySelectorAll('button').forEach(b=>{
+    b.onclick = ()=>{ UI.tab = b.dataset.tab; render(); window.scrollTo({top:0,behavior:'smooth'}); };
+  });
+}
+
+function renderDock(){
+  const ag = UI.agenda ? AGENDA[UI.agenda].n : '常规办公';
+  if(S.over){
+    const E = (S.endKey==='promote' && S.act>=5) ? ENDINGS.promote_top : (ENDINGS[S.endKey] || ENDINGS.keep);
+    $('dockinfo').innerHTML = `<b style="color:#8c2b23">本局已结束 · ${E.t}</b> · ${esc(S.endReason||'')} · 账停在 ${S.year} 年 ${S.month} 月，不会再推进`;
+    $('btn-next').textContent = '回到主菜单';
+    return;
+  }
+  $('dockinfo').innerHTML = `<b>${S.year} 年 ${S.month} 月</b> · 本月议程：${ag}`;
+  $('btn-next').textContent = S.month===12 ? '年度结算' : '下 月';
+}
+
+function renderMain(){
+  const m = $('main');
+  switch(UI.tab){
+    case 'over': m.innerHTML = viewOver(); break;
+    case 'budget': m.innerHTML = viewBudget(); break;
+    case 'rev': m.innerHTML = viewRev(); break;
+    case 'exp': m.innerHTML = viewExp(); break;
+    case 'debt': m.innerHTML = viewDebt(); break;
+    case 'proj': m.innerHTML = viewProj(); break;
+    case 'exam': m.innerHTML = viewExam(); break;
+    case 'file': m.innerHTML = viewFile(); break;
+    case 'book': m.innerHTML = viewBook(); break;
+  }
+  if(S.over) m.innerHTML = overBanner() + m.innerHTML;
+  bindMain();
+  killNetlifyBadge(); setTimeout(killNetlifyBadge, 800); setTimeout(killNetlifyBadge, 2500);
+}
+
+/* ---------------- 总览 ---------------- */
+function meter(label, val, sub, color, pct){
+  return `<div class="meter">
+    <div class="lb"><span>${label}</span><span>${sub||''}</span></div>
+    <div class="vl">${val}</div>
+    ${pct!==undefined?`<div class="bar"><i style="width:${clamp(pct,0,100)}%;background:${color}"></i></div>`:''}
+  </div>`;
+}
+
+function viewOver(){
+  const f = S.fiscal;
+  const pa = projAnnual();
+  const inc = revTotal() + (pa.ret + pa.tax)/12;
+  const exp = expTotal() + pa.mnt/12;
+  const net = inc - exp;
+  const M = S.monthLog;
+
+  const agendaHtml = Object.entries(AGENDA).map(([k,a])=>{
+    return `<button class="ag ${UI.agenda===k?'on':''}" data-ag="${k}">
+      <div class="cat">${a.cat}</div><b>${a.n}</b><span>${a.d}</span>
+    </button>`;
+  }).join('');
+
+  const projs = S.projects.filter(p=>!p.done).slice(0,4);
+  const projHtml = projs.length ? projs.map(p=>{
+    const F = PROJ[p.id];
+    const pct = p.paid/p.cost*100;
+    return `<div class="proj">
+      <div class="proj-top"><b>${F.n}</b><span class="tag">${F.cat}</span>${p.stalled?'<span class="tag" style="color:#8c2b23;border-color:#d8b9b3">停工待款</span>':''}</div>
+      <div class="proj-meta"><span>总投资 ${fmtW(p.cost)}</span><span>已付 ${fmtW(p.paid)}</span><span>剩余 ${p.left} 个月</span></div>
+      <div class="progress"><i style="width:${pct}%"></i></div>
+    </div>`;
+  }).join('') : '<p class="muted small">暂无在建项目。到「项目」页立项。</p>';
+
+  const logs = S.log.slice(0,14).map(l=>
+    `<div class="log-i ${l.c||''}"><div class="t">${l.m}月</div><div class="c">${esc(l.t)}</div></div>`
+  ).join('');
+
+  return `
+  <div class="meters" style="margin-top:16px">
+    ${meter('财政自给率', (f.selfSuff*100).toFixed(1)+'%', '自有收入/支出', f.selfSuff>0.5?'#2f5a45':f.selfSuff>0.35?'#8a6d2f':'#8c2b23', f.selfSuff*100/0.8)}
+    ${meter('刚性支出占比', (f.rigidity*100).toFixed(1)+'%', '三保+付息', f.rigidity<0.72?'#2f5a45':'#8c2b23', f.rigidity*100)}
+    ${meter('债务率', f.debtRatio.toFixed(0)+'%', '债务/综合财力', f.debtRatio<70?'#2f5a45':f.debtRatio<100?'#8a6d2f':'#8c2b23', f.debtRatio/1.5)}
+    ${meter('三保保障率', (f.sanbao*100).toFixed(0)+'%', '工资·运转·民生', f.sanbao>=0.99?'#2f5a45':'#8c2b23', f.sanbao*100)}
+    ${meter('预算绩效分', f.perfScore.toFixed(0), '满分 100', '#25456b', f.perfScore)}
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>本月收支</h3><span class="sub">${S.year} 年 ${S.month} 月 · 一般公共预算</span>
+      <span class="right">净流量 <b class="num" style="color:${net<0?'#8c2b23':'#2f5a45'}">${net<0?'-':'+'}${fmt(Math.abs(net))}</b> 万</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px" class="two-col">
+      <div>
+        <h4 class="muted" style="font-size:11.5px;letter-spacing:1px">收 入</h4>
+        <table class="tb">${revItems().map(([n,v,tip])=>
+          `<tr><td title="${tip||''}">${n}</td><td class="r">${fmt(v)}</td></tr>`).join('')}
+          ${pa.ret>0.5?`<tr><td title="建成经营性项目每月实际收到的经营收益">建成项目经营收益</td><td class="r" style="color:var(--green)">${fmt(pa.ret/12)}</td></tr>`:''}
+          ${pa.tax>0.5?`<tr><td title="园区与商业项目带来的新增税源">园区与商业项目新增税源</td><td class="r" style="color:var(--green)">${fmt(pa.tax/12)}</td></tr>`:''}
+          ${pa.retFund>0.5?`<tr><td title="厂房、园区、市场等基金类项目的租金，进政府性基金账，不进这里">基金类项目收益 <span class="tiny muted">（进基金账）</span></td><td class="r" style="color:var(--gold)">${fmt(pa.retFund/12)}</td></tr>`:''}
+          <tr class="sum"><td>收入合计</td><td class="r">${fmt(inc)}</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4 class="muted" style="font-size:11.5px;letter-spacing:1px">支 出</h4>
+        <table class="tb">${expItems().map(([n,v,tip])=>
+          `<tr><td title="${tip||''}">${n}</td><td class="r">${fmt(v)}</td></tr>`).join('')}
+          ${pa.mnt>0.5?`<tr><td title="建成项目每年的运维支出，属于刚性支出">建成项目维护费</td><td class="r">${fmt(pa.mnt/12)}</td></tr>`:''}
+          <tr class="sum"><td>支出合计</td><td class="r">${fmt(exp)}</td></tr>
+        </table>
+      </div>
+    </div>
+    ${(()=>{ const annNet = annualRev() - annualExp(); const mAvg = annNet/12;
+      if(mAvg >= 0) return '';
+      return `<div class="note" style="margin-top:14px"><b>缺口</b>　本月净流出 ${fmtW(-net)}，但单月有季度入库节奏，别按本月 ×12 估全年。<b>按全年口径</b>，平均每月净流出 ${fmtW(-mAvg)}，全年约 ${fmtW(-annNet)}。这笔钱只能来自：土地出让（基金账）、压减支出、或者新增债务。三条路都有代价。</div>`; })()}
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>上月这笔账怎么走的</h3><span class="sub">${M?`${S.year} 年 ${Math.max(0,S.month-1)||12} 月`:'尚无上月数据'}</span></div>
+    ${M?`
+    <table class="tb">
+      <tr><td>常规收入（税 + 转移支付 + 项目）</td><td class="r">${fmt(M.inc)}</td></tr>
+      <tr><td>常规支出（三保 + 维护 + 付息 + 工程款）</td><td class="r">-${fmt(M.wPaid+M.oPaid+M.lPaid+M.mPaid+M.xPaid+M.iPaid+(M.projPay||0))}</td></tr>
+      <tr><td>常规净流量</td><td class="r" style="color:${M.net<0?'var(--red)':'var(--green)'}">${(M.net<0?'-':'+')+fmt(Math.abs(M.net))}</td></tr>
+      ${(M.extra&&M.extra.length)?`<tr><td colspan="2" style="padding-top:8px" class="tiny muted">本月议程与事件带来的额外收支：</td></tr>`+
+        M.extra.map(e=>`<tr><td style="padding-left:14px">${esc(e.label)}${e.acc==='fund'?' <span class="tiny muted">· 基金账</span>':''}</td><td class="r" style="color:${e.amt<0?'var(--red)':'var(--green)'}">${(e.amt<0?'-':'+')+fmt(Math.abs(e.amt))}</td></tr>`).join('')
+        :''}
+      <tr class="sum"><td>库款变化（期初 ${fmt(M.cash0)} → 期末 ${fmt(S.cash)}）</td><td class="r" style="color:${(S.cash-M.cash0)<0?'var(--red)':'var(--green)'}">${(S.cash-M.cash0<0?'-':'+')+fmt(Math.abs(S.cash-M.cash0))}</td></tr>
+    </table>
+    <div class="tiny muted" style="margin-top:6px">这张表就是答案：你这个月的每一笔决定，最后都落在这里的某一行上。</div>`
+    :'<p class="muted small">过完第一个月，这里会列出上月每一笔钱的来路和去处。</p>'}
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>民生底线 · 上级的硬杠子</h3><span class="sub">约束性指标：每项 −2.5 分；欠 1–2 项封顶 B，欠 3 项封顶 C；不足三项达标不能提拔</span></div>
+    <table class="tb">
+      <tr><th>指标</th><th class="r m-hide">现有</th><th class="r m-hide">标准需求量</th><th class="r">覆盖率</th><th class="r">底线</th><th class="m-hide" style="width:130px">进度</th><th>状态</th></tr>
+      ${minsheng().map(r=>{
+        const gap = r.sup==null ? Math.ceil((r.line-r.cov)*100) : Math.max(0, r.dem - r.sup);
+        return `<tr>
+          <td><b>${r.label}</b></td>
+          <td class="r m-hide">${r.k==='water'?'集中供水覆盖':(fmt(r.sup)+r.unit)}</td>
+          <td class="r m-hide">${r.k==='water'?'全部人口':(fmt(r.dem)+r.unit)}</td>
+          <td class="r" style="color:${r.ok?'inherit':'var(--red)'}"><b>${(r.cov*100).toFixed(1)}%</b></td>
+          <td class="r muted">${(r.line*100).toFixed(0)}%</td>
+          <td class="m-hide"><div class="bar"><i style="width:${Math.min(100,r.cov*100).toFixed(0)}%;background:${r.ok?'var(--green)':'var(--red)'}"></i><b style="left:${(r.line*100).toFixed(0)}%"></b></div></td>
+          <td class="small" style="color:${r.ok?'var(--green)':'var(--red)'}">${r.ok?'达标':'差 '+fmt(gap)+(r.sup==null?' 个百分点':r.unit)}</td>
+        </tr>`;
+      }).join('')}
+    </table>
+    <p class="tiny muted" style="margin:6px 0 0">需求量随人口每年涨 0.35%。<b>不投入，覆盖率每年往下掉</b>——这不是为难你，是县级财政真实的运行方式。养不起的项目可以「暂停」，但暂停的项目不计入供给。</p>
+    ${(()=>{
+      const b = minsheng().filter(r=>!r.ok).length;
+      if(!b) return '<div class="note" style="border-left-color:var(--green);margin-top:10px"><b style="color:var(--green)">四项全部达标</b>　考核不再扣这一项，提拔的民生门槛也过了。</div>';
+      const capped = b>=3;
+      return `<div class="note" style="border-left-color:var(--red);margin-top:10px">
+        <b style="color:var(--red)">欠 ${b} 项</b>　年终考核扣 ${Math.min(12,b*3)} 分${capped?'，<b>等级封顶 C</b>（分数再高也评不上 A/B）':'，等级不受限'}；${b>1?'<b style="color:var(--red)">不能提拔</b>（要求四项里至少三项达标）':'民生门槛已过，可以提拔'}。
+        学生的常见误区是把它当成"软指标"——在真实的考核体系里，教育、医疗、供水属于约束性指标，不达标通常直接取消评优资格。</div>`;
+    })()}
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>本月议程</h3><span class="sub">选一项，不选则为常规办公</span></div>
+    <div class="agenda" id="agenda-box">${agendaHtml}</div>
+    <div style="margin-top:10px" class="tiny muted">已选：<b>${UI.agenda?AGENDA[UI.agenda].n:'常规办公'}</b>　·　每月只能推进一项重点工作</div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>在建项目</h3><span class="right"><a href="#" data-go="proj" style="color:#25456b">项目管理 →</a></span></div>
+    ${projHtml}
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>工作日志</h3></div>
+    <div class="log">${logs||'<p class="muted small">尚无记录。</p>'}</div>
+  </div>`;
+}
+
+/* ---------------- 预算 ---------------- */
+function viewBudget(){
+  const pa = projAnnual();
+  const mRet = pa.ret/12, mTax = pa.tax/12, mMnt = pa.mnt/12;
+  const inc = revTotal() + mRet + mTax;
+  const exp = expTotal() + mMnt;
+  const pv = S.prev || null;
+  const dc = (cur, old) => {
+    if(old === undefined || old === null || isNaN(old)) return '<td class="r muted tiny">—</td>';
+    const d = cur - old;
+    if(Math.abs(d) < 0.5) return '<td class="r muted tiny">持平</td>';
+    return `<td class="r tiny" style="color:${d>0?'#2f5a45':'#8c2b23'}">${d>0?'+':''}${fmt(Math.abs(d))}</td>`;
+  };
+  const taxSum = Object.values(taxMonth()).reduce((a,b)=>a+b,0);
+  const transfer = S.rev.tg+S.rev.ts;
+  const f = S.fiscal;
+  return `
+  <div class="card">
+    <div class="card-h"><h3>一般公共预算收支表</h3><span class="sub">月度 · 万元</span></div>
+    <table class="tb">
+      <tr><th>收入项目</th><th class="r">本月</th><th class="r" style="width:88px">环比上月</th><th class="r">占比</th></tr>
+      ${revItems().map(([n,v],i)=>`<tr><td>${n}</td><td class="r">${fmt(v)}</td>${dc(v, pv?pv.inc[i]:undefined)}<td class="r">${(v/inc*100).toFixed(1)}%</td></tr>`).join('')}
+      ${mRet>0.5?`<tr><td>建成项目经营收益 <span class="tiny muted">进一般公共预算</span></td><td class="r" style="color:var(--green)">${fmt(mRet)}</td>${dc(mRet, pv?pv.pRet:undefined)}<td class="r">${(mRet/inc*100).toFixed(1)}%</td></tr>`:''}
+      ${mTax>0.5?`<tr><td>园区与商业项目新增税源</td><td class="r" style="color:var(--green)">${fmt(mTax)}</td>${dc(mTax, pv?pv.pTax:undefined)}<td class="r">${(mTax/inc*100).toFixed(1)}%</td></tr>`:''}
+      <tr class="sum"><td>收入合计</td><td class="r">${fmt(inc)}</td>${dc(inc, pv?pv.incTotal:undefined)}<td class="r">100%</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>支出结构</h3><span class="sub">按经济性质</span></div>
+    <table class="tb">
+      <tr><th>支出项目</th><th class="r">本月</th><th class="r" style="width:88px">环比上月</th><th class="r">占比</th><th style="width:26%">结构</th></tr>
+      ${expItems().map(([n,v],i)=>`<tr>
+        <td>${n}</td><td class="r">${fmt(v)}</td>${dc(v, pv?pv.exp[i]:undefined)}<td class="r">${(v/exp*100).toFixed(1)}%</td>
+        <td><div class="bar"><i style="width:${clamp(v/exp*100,0,100)}%;background:#2f5a45"></i></div></td>
+      </tr>`).join('')}
+      ${mMnt>0.5?`<tr><td>建成项目维护费</td><td class="r">${fmt(mMnt)}</td>${dc(mMnt, pv?pv.pMnt:undefined)}<td class="r">${(mMnt/exp*100).toFixed(1)}%</td>
+        <td><div class="bar"><i style="width:${clamp(mMnt/exp*100,0,100)}%;background:#8a6d2f"></i></div></td></tr>`:''}
+      <tr class="sum"><td>支出合计</td><td class="r">${fmt(exp)}</td>${dc(exp, pv?pv.expTotal:undefined)}<td class="r">100%</td><td></td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>结构诊断</h3></div>
+    <table class="tb">
+      <tr><th>指标</th><th class="r">数值</th><th class="r">判断</th></tr>
+      <tr><td>税收收入占总收入</td><td class="r">${(taxSum/(taxSum+transfer)*100).toFixed(1)}%</td><td class="r muted tiny">${taxSum/(taxSum+transfer)>0.45?'税收是主力':'靠上级输血'}</td></tr>
+      <tr><td>转移支付依赖度</td><td class="r">${(transfer/inc*100).toFixed(1)}%</td><td class="r muted tiny">${transfer/inc>0.6?'自主性弱，看上级脸色':'尚可'}</td></tr>
+      <tr><td>刚性支出占比</td><td class="r">${(f.rigidity*100).toFixed(1)}%</td><td class="r muted tiny">${f.rigidity>0.75?'几乎无调剂空间':'有一定余地'}</td></tr>
+      <tr><td>财政自给率</td><td class="r">${(f.selfSuff*100).toFixed(1)}%</td><td class="r muted tiny">${f.selfSuff<0.4?'典型"吃饭财政"':'有一定建设能力'}</td></tr>
+      <tr><td>土地财政依赖度</td><td class="r">${(f.landDep*100).toFixed(1)}%</td><td class="r muted tiny">${f.landDep>0.25?'偏高':'正常'}</td></tr>
+    </table>
+    <div class="note"><b>读表</b>　一个县的财政，先看三行：<span class="k">自给率</span>说明它能不能自己养活自己；<span class="k">刚性支出</span>说明它还有多少自由；<span class="k">转移支付依赖</span>说明它在多大程度上是在替上级花钱。三行都难看，就是"吃饭财政"——发工资、保运转，剩下的什么也干不了。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>项目收支台账 · 逐项</h3><span class="sub">你建的东西现在每月在账上留下什么</span></div>
+    ${S.projects.filter(x=>x.done).length ? `
+    <table class="tb">
+      <tr><th>项目</th><th class="r">年经营收益</th><th>进哪本账</th><th class="r">年新增税收</th><th class="r">年维护费</th><th class="r">年净贡献</th><th>状态</th></tr>
+      ${S.projects.filter(x=>x.done).map(x=>{
+        const F = PROJ[x.id] || {}; const r = ramped(x);
+        const ret = (x.ret||0)*r, tax = (x.tax||0)*r, mnt = (x.mnt||0);
+        const net = ret + tax - mnt;
+        const acc = (x.retKind||'gen')==='fund' ? '政府性基金' : (ret>0?'一般公共预算':'—');
+        return `<tr>
+          <td><b>${esc(F.n||x.id)}</b></td>
+          <td class="r">${ret>0.5?fmt(ret):'—'}</td>
+          <td class="small">${acc}</td>
+          <td class="r">${tax>0.5?fmt(tax):'—'}</td>
+          <td class="r">${fmt(mnt)}</td>
+          <td class="r" style="color:${net<0?'var(--red)':'var(--green)'}">${(net<0?'-':'+')+fmt(Math.abs(net))}</td>
+          <td class="small muted">${r<1?'爬坡中 '+Math.round(r*100)+'%':'满产'}</td>
+        </tr>`;
+      }).join('')}
+      <tr class="sum"><td>合计</td><td class="r">${fmt(pa.ret+pa.retFund)}</td><td class="small">一般 ${fmt(pa.ret)} / 基金 ${fmt(pa.retFund)}</td><td class="r">${fmt(pa.tax)}</td><td class="r">${fmt(pa.mnt)}</td><td class="r">${(pa.net<0?'-':'+')+fmt(Math.abs(pa.net))}</td><td></td></tr>
+    </table>
+    <p class="tiny muted" style="margin:6px 0 0">「年」是满产口径的年度数，账上<b>每月实收是它的 1/12</b>；维护费按月付，所以建成头一年经常是<b>净流出</b>——这就是爬坡期。</p>
+    ` : '<p class="muted small" style="margin:6px 0">还没有建成的项目。到「项目」页立项，建成后这里会逐项列出它在账上留下了什么。</p>'}
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>口径说明</h3><span class="sub">每一行钱到底是什么</span></div>
+    <table class="tb">
+      <tr><th style="width:30%">项目</th><th>口径</th></tr>
+      ${[['增值税（地方分享）','中央与地方按 50:50 分享，进地方的一般公共预算。它跟着企业销售走，是"顺周期"收入——企业一减产，这笔钱立刻少。'],
+         ['企业所得税（地方分享）','中央 60%、地方 40%。跟企业利润走，波动比增值税更大。'],
+         ['个人所得税（地方分享）','中央 60%、地方 40%。县级能分到的很少，主要看工资水平。'],
+         ['房产税·城镇土地使用税','纯地方税种，跟不动产存量走，稳定但盘子小。'],
+         ['城建税·资源税·其他','城建税随增值税附征；资源税看本地有没有矿产。'],
+         ['一般性转移支付','上级按因素法（人口、财力缺口、标准支出）算出来给的，不指定用途，可以拿去发工资、保运转——这是县里唯一"能自由支配"的外来钱。'],
+         ['专项转移支付','指定用途，做指定的事，通常还要求县级配套。它让上级的事有人干，但也把县里的钱锁死了。'],
+         ['项目经营收益','你建成的经营性项目（厂房、停车场、光伏、砂石等）每年净回来的钱。基金类项目（厂房、园区）进政府性基金，其余进一般公共预算。'],
+         ['项目新增税收','项目投产后新增的企业税收里，县级留成的部分。要等企业实际经营、爬坡到位才看得见。'],
+         ['工资福利支出','供养人员 × 月工资标准。人员只进不出，这一行几乎动不了，是最硬的刚性。'],
+         ['机关运转经费','办公、水电、差旅、会议。唯一压得动的一块，压太狠会影响基本运转。'],
+         ['基本民生支出','按人口和标准算的教育、社保、卫健支出。人口涨它就涨，你控制不了。'],
+         ['项目维护费','建成项目每年都要养。项目越多这一行越重，它不会因为你没钱就消失。'],
+         ['债务付息','只付息不还本。利息欠付会按合同滚进本金，债务自己会长大。'],
+         ['专项业务与对下转移','各部门的专项业务费和对乡镇的补助。可压减，但压的是具体的事。']
+        ].map(([k,v])=>`<tr><td><b>${k}</b></td><td class="small">${v}</td></tr>`).join('')}
+    </table>
+    <div class="note"><b>一句话</b>　看任何一行，先问三个问题：这笔钱<b>是谁的</b>（自有还是上级给的）、<b>能不能动</b>（刚性还是可调）、<b>明年还在不在</b>（经常性还是这一次）。三个问题的答案不同，同一笔钱的价值就完全不同。</div>
+  </div>`;
+}
+
+/* ---------------- 收入 ---------------- */
+function viewRev(){
+  const t = taxMonth();
+  const taxSum = Object.values(t).reduce((a,b)=>a+b,0);
+  const f = S.fiscal;
+  return `
+  <div class="card">
+    <div class="card-h"><h3>税收结构</h3><span class="sub">月度 · 万元</span></div>
+    <table class="tb">
+      <tr><th>税种</th><th class="r">金额</th><th class="r">占税收</th><th style="width:30%"></th></tr>
+      ${[['增值税（地方分享 50%）',t.vat],['企业所得税（地方分享 40%）',t.cit],['个人所得税（地方分享 40%）',t.pit],['房产税·城镇土地使用税',t.prop],['城建税·资源税·其他',t.other]].map(([n,v])=>
+        `<tr><td>${n}</td><td class="r">${fmt(v)}</td><td class="r">${(v/taxSum*100).toFixed(1)}%</td>
+        <td><div class="bar"><i style="width:${v/taxSum*100}%;background:#25456b"></i></div></td></tr>`).join('')}
+      <tr class="sum"><td>税收合计</td><td class="r">${fmt(taxSum)}</td><td class="r">100%</td><td></td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>转移支付</h3><span class="sub">上级给的，不是自己挣的</span></div>
+    <table class="tb">
+      <tr><td>一般性转移支付</td><td class="r">${fmt(S.rev.tg)}</td><td class="r muted tiny">不指定用途，可统筹用于三保</td></tr>
+      <tr><td>专项转移支付</td><td class="r">${fmt(S.rev.ts)}</td><td class="r muted tiny">指定用途，通常要求配套</td></tr>
+      <tr class="sum"><td>合计</td><td class="r">${fmt(S.rev.tg+S.rev.ts)}</td><td></td></tr>
+    </table>
+    <div class="note"><b>两种钱，两种命</b>　一般性转移支付是"给你过日子"的钱，怎么花你自己定；专项转移支付是"让你办事"的钱，用途定死，还要你配套。前者给自主权，后者给控制权。县级财政的真实处境是：<span class="k">一般性的钱不够吃饭，专项的钱不够办事</span>。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>项目收益回流</h3><span class="sub">你建的项目，正在往回挣钱</span></div>
+    ${(()=>{ const pa = projAnnual(), dn = S.projects.filter(p=>p.done).length;
+      if(!dn) return '<p class="muted small">还没有建成项目。经营性项目建成后，这里会出现"经营收益 + 新增税收 − 维护费"的三行账。</p>';
+      return `<table class="tb">
+        <tr><td>经营收益 · 进一般公共预算</td><td class="r" style="color:var(--green)">+${fmt(pa.ret)}</td></tr>
+        <tr><td>经营收益 · 进政府性基金</td><td class="r" style="color:var(--green)">+${fmt(pa.retFund)}</td></tr>
+        <tr><td>园区与商业项目新增税收</td><td class="r" style="color:var(--green)">+${fmt(pa.tax)}</td></tr>
+        <tr><td>建成项目维护费（刚性）</td><td class="r" style="color:var(--red)">-${fmt(pa.mnt)}</td></tr>
+        <tr class="sum"><td>年净贡献（${dn} 个建成项目）</td><td class="r" style="color:${pa.net<0?'var(--red)':'var(--green)'}">${(pa.net<0?'-':'+')+fmt(Math.abs(pa.net))}</td></tr>
+      </table>`; })()}
+    <div class="note"><b>资本性支出要自己养活自己</b>　财政学里把支出分两类：<span class="k">资本性支出</span>（修厂房、修路，一次性的）和<span class="k">经常性支出</span>（工资、维护，年年都有的）。规范的做法是：资本性支出靠项目收益或债务偿还，经常性支出靠税收。很多地方把两者混在一起，结果就是——项目建成那天，就是财政开始失血那天。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>政府性基金（土地出让）</h3><span class="sub">另一本账</span></div>
+    <table class="tb">
+      <tr><td>年初以来土地出让收入</td><td class="r">${fmt(f.landRevY||0)}</td></tr>
+      <tr><td>基金预算当前余额</td><td class="r">${fmt(S.fund)}</td></tr>
+      <tr><td>占综合财力</td><td class="r">${(f.landDep*100).toFixed(1)}%</td></tr>
+    </table>
+    <div style="margin:12px 0;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn sm" data-sell="120">挂牌出让 120 亩</button>
+      <button class="btn sm" data-sell="240">挂牌出让 240 亩</button>
+      <span class="tiny muted" style="align-self:center">一次性变现，代价是未来的空间与配套支出</span>
+    </div>
+    <div class="note"><b>这不是"财政收入"</b>　土地出让收入进的是<span class="k">政府性基金预算</span>，不是"一般公共预算"。它的用途受限制：征地拆迁补偿、土地开发、城建项目、专项债还本。想拿来发工资，要"调入一般公共预算"，得人大批准，还要说明理由。<br>更根本的问题是：<span class="k">卖地是卖未来 40–70 年的租金</span>。今年卖一块，明年就少一块。这不是收入，是变现。</div>
+  </div>`;
+}
+
+/* ---------------- 支出 ---------------- */
+function viewExp(){
+  const exp = expTotal();
+  const three = wageBill()+opsBill()+liveBill();
+  return `
+  <div class="card">
+    <div class="card-h"><h3>三保支出</h3><span class="sub">保基本民生、保工资、保运转</span></div>
+    <table class="tb">
+      <tr><th>项目</th><th class="r">月度</th><th class="r">占比</th><th class="r">标准</th></tr>
+      <tr><td>工资福利支出</td><td class="r">${fmt(wageBill())}</td><td class="r">${(wageBill()/exp*100).toFixed(1)}%</td><td class="r muted tiny">${fmt(S.staff)} 人 × ${WAGE_STD} 万</td></tr>
+      <tr><td>机关运转经费</td><td class="r">${fmt(opsBill())}</td><td class="r">${(opsBill()/exp*100).toFixed(1)}%</td><td class="r muted tiny">公用经费定额</td></tr>
+      <tr><td>基本民生支出</td><td class="r">${fmt(liveBill())}</td><td class="r">${(liveBill()/exp*100).toFixed(1)}%</td><td class="r muted tiny">${(S.pop||POP).toFixed(1)} 万人 × ${LIVE_STD} 元/月</td></tr>
+      <tr class="sum"><td>三保小计</td><td class="r">${fmt(three)}</td><td class="r">${(three/exp*100).toFixed(1)}%</td><td></td></tr>
+    </table>
+    <div class="note"><b>刚性的来源</b>　这三项之所以叫"刚性"，是因为它们对应的是<span class="k">已经发生的承诺</span>：人的编制、机构的运转、居民的基本权利。项目可以停，工资不能停。刚性支出占比越高，财政的"自由裁量空间"越小——这就是为什么县长常说"我这个县长，其实只有 20% 的钱能决定怎么花"。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>财政供养人员</h3></div>
+    <table class="tb">
+      <tr><td>在职财政供养人员</td><td class="r">${fmt(S.staff)} 人</td><td class="r muted tiny">核定编制 ${fmt(S.quota)}</td></tr>
+      <tr><td>人均月工资（含社保）</td><td class="r">${WAGE_STD} 万元</td><td class="r muted tiny">年 ${fmt(WAGE_STD*12)} 万元</td></tr>
+      <tr><td>供养人口比</td><td class="r">1 : ${(POP*10000/S.staff).toFixed(0)}</td><td class="r muted tiny">${POP*10000/S.staff<30?'负担偏重':'尚可'}</td></tr>
+    </table>
+    <div class="note"><b>人是最贵的支出</b>　财政供养人员一旦进编，就是几十年的支出责任。这也是为什么"控编"比"控支"难——编制是刚性的，工资是刚性的，只有项目是可调的。当一本书里 60% 的钱是人头费，剩下的钱就只能"撒胡椒面"。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>项目支出</h3><span class="sub">在建项目月度付款</span></div>
+    ${S.projects.filter(p=>!p.done).length ? `<table class="tb">
+      <tr><th>项目</th><th class="r">总投资</th><th class="r">月付款</th><th class="r">剩余</th></tr>
+      ${S.projects.filter(p=>!p.done).map(p=>{
+        const F = PROJ[p.id];
+        return `<tr><td>${F.n}</td><td class="r">${fmt(p.cost)}</td><td class="r">${fmt(p.cost/p.months)}</td><td class="r">${p.left} 月</td></tr>`;
+      }).join('')}
+    </table>` : '<p class="muted small">暂无在建项目。</p>'}
+  </div>`;
+}
+
+/* ---------------- 债务 ---------------- */
+function viewDebt(){
+  const total = debtTotal();
+  const dr = S.fiscal.debtRatio;
+  const interest = interestBill()*12;
+  const ar = annualRev();
+  const g = 0.055; // 名义增长
+  const rAvg = S.debt.reduce((a,d)=>a+d.amt*d.rate,0)/Math.max(1,total)/100;
+
+  const rows = S.debt.map(d=>{
+    const typeName = d.type==='implicit'?'隐性债务':d.type==='special'?'专项债券':'一般债券';
+    return `<tr>
+      <td>${d.n}<br><span class="tiny muted">${typeName}</span></td>
+      <td class="r">${fmt(d.amt)}</td>
+      <td class="r">${d.rate.toFixed(1)}%</td>
+      <td class="r">${fmt(d.amt*d.rate/100)}</td>
+    </tr>`;
+  }).join('');
+
+  return `
+  <div class="meters" style="margin-top:16px">
+    ${meter('债务余额', fmt(total)+' 万', '', '#25456b')}
+    ${meter('债务率', dr.toFixed(0)+'%', '余额/综合财力', dr<70?'#2f5a45':dr<100?'#8a6d2f':'#8c2b23', dr/1.5)}
+    ${meter('年付息', fmt(interest)+' 万', '占支出 '+(interest/annualExp()*100).toFixed(1)+'%', '#8c2b23')}
+    ${meter('加权平均利率', (rAvg*100).toFixed(2)+'%', 'vs 名义增长 ~5.5%', rAvg*100<5.5?'#2f5a45':'#8c2b23')}
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>债务明细</h3></div>
+    <table class="tb">
+      <tr><th>债务</th><th class="r">余额</th><th class="r">利率</th><th class="r">年利息</th></tr>
+      ${rows}
+      <tr class="sum"><td>合计</td><td class="r">${fmt(total)}</td><td class="r">—</td><td class="r">${fmt(interest)}</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>可持续性</h3></div>
+    <table class="tb">
+      <tr><td>债务率（余额/综合财力）</td><td class="r">${dr.toFixed(1)}%</td><td class="r muted tiny">${dr<60?'安全':dr<100?'关注':'预警'}</td></tr>
+      <tr><td>利息支出/一般公共预算支出</td><td class="r">${(interest/annualExp()*100).toFixed(1)}%</td><td class="r muted tiny">${interest/annualExp()<0.05?'可控':interest/annualExp()<0.1?'偏重':'很重'}</td></tr>
+      <tr><td>加权平均利率 r</td><td class="r">${(rAvg*100).toFixed(2)}%</td><td class="r muted tiny">名义增长率 g ≈ 5.5%</td></tr>
+      <tr><td>r 与 g 的关系</td><td class="r">${rAvg*100<5.5?'r < g':'r > g'}</td><td class="r muted tiny">${rAvg*100<5.5?'债务率可自然收敛':'债务会自我膨胀'}</td></tr>
+    </table>
+    <div class="note"><b>债务可持续条件</b>　债务率稳定的条件是 <span class="k">r ≤ g</span> 且保持基本盈余。若 r &gt; g，即使不再新借，债务率也会往上走——因为利息滚得比经济长得快。这时候只有三条路：<span class="k">压支出、卖资产、或者等上级救助</span>。第三条最舒服，也最容易上瘾（预算软约束）。</div>
+  </div>`;
+}
+
+/* ---------------- 项目 ---------------- */
+function projNet(F){ return (F.ret||0) + (F.tax||0) - (F.mnt||0); }
+function projPayback(F){ const n = projNet(F); return n>0 ? F.cost/n : null; }
+
+function viewProj(){
+  const built = S.projects.filter(p=>!p.done);
+  const done = S.projects.filter(p=>p.done);
+  const avail = Object.entries(PROJ);
+  const pa = projAnnual();
+  return `
+  <div class="card">
+    <div class="card-h"><h3>建成项目</h3><span class="sub">${done.length} 个 · 合计年净贡献 ${fmtW(pa.net)}</span></div>
+    ${done.length?`<table class="tb">
+      <tr><th>项目</th><th class="r">年经营收益</th><th class="r">年新增税收</th><th class="r">年维护</th><th class="r">年净贡献</th><th class="r">状态</th></tr>
+      ${done.map(p=>{
+        const F = PROJ[p.id]||{};
+        const r = ramped(p);
+        const net = ((p.ret||0)*r) + ((p.tax||0)*r) - (p.mnt||0);
+        return `<tr>
+          <td><b>${F.n||p.id}</b> <span class="tiny muted">${F.cat||''}</span></td>
+          <td class="r">${(p.ret||0)?fmt((p.ret||0)*r):'—'}</td>
+          <td class="r">${(p.tax||0)?fmt((p.tax||0)*r):'—'}</td>
+          <td class="r">${fmt(p.mnt||0)}</td>
+          <td class="r" style="color:${net<0?'var(--red)':'var(--green)'}">${(net<0?'-':'+')+fmt(Math.abs(net))}</td>
+          <td class="r tiny">${r<0.999?'爬坡中 '+(r*100).toFixed(0)+'%':'满产'}</td>
+        </tr>`;
+      }).join('')}
+    </table>`:'<p class="muted small">还没有建成的项目。经营性项目建成后每月都会往回挣钱，公益项目只会往回要钱。</p>'}
+    <div class="note"><b>为什么经营性项目要算回收期</b>　一次性投 9,800 万，每年净回来 1,290 万，大约 7.6 年回本。这笔账划不划算，取决于三件事：<span class="k">钱的机会成本</span>（同样 9,800 万拿去买专项债利息只要 3.2%）、<span class="k">收益能不能持续</span>（厂房租不出去就是沉没成本）、<span class="k">维护费会不会变成刚性</span>。公益性项目没有直接收益，它的回报是满意度和考核分——这是另一种账。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>在建项目</h3><span class="sub">${built.length} 个 · 每月按进度付工程款</span></div>
+    ${built.length?built.map(p=>{
+      const F = PROJ[p.id];
+      const pct = p.paid/p.cost*100;
+      const net = projNet(F);
+      return `<div class="proj">
+        <div class="proj-top"><b>${F.n}</b><span class="tag">${F.cat}</span>
+          <span class="tag">${F.kind==='bond'?'专项债':F.kind==='fund'?'基金预算':'一般预算'}</span>
+          <span class="tag">${F.fin||'公益'}</span>
+          ${p.stalled?'<span class="tag" style="color:#8c2b23;border-color:#d8b9b3">停工待款</span>':''}
+        </div>
+        <div class="proj-meta"><span>总投资 ${fmtW(p.cost)}</span><span>已付 ${fmtW(p.paid)}</span><span>剩余 ${p.left} 月</span><span>月付 ${fmtW(p.cost/p.months)}</span>
+          <span>建成后年净贡献 <b style="color:${net<0?'var(--red)':'var(--green)'}">${(net<0?'-':'+')+fmt(Math.abs(net))}</b></span></div>
+        <div class="progress"><i style="width:${pct}%"></i></div>
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <button class="btn sm" data-pause="${p.id}">${p.paused?'恢复':'暂停'}</button>
+        </div>
+      </div>`;
+    }).join(''):'<p class="muted small">暂无在建项目。</p>'}
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>可立项项目</h3><span class="sub">立项即开始按月付款 · 年净贡献 = 经营收益 + 新增税收 − 维护费</span></div>
+    <table class="tb proj-tb">
+      <tr class="prow-h"><th>项目</th><th class="r">总投资</th><th class="r">工期</th><th class="r">年维护</th><th class="r">年净贡献</th><th class="r">回收期</th><th></th></tr>
+      ${avail.map(([id,F])=>{
+        const net = projNet(F), pb = projPayback(F);
+        const k = F.kind==='bond'?'专项债':F.kind==='fund'?'基金预算':'一般预算';
+        return `<tr>
+          <td><b>${F.n}</b> <span class="tag tiny">${F.cat}</span> <span class="tag tiny">${F.fin||'公益'}</span><br>
+            <span class="tiny muted">${F.d}</span><br>
+            <span class="tiny muted">资金来源：${k}${F.ret?' · 年经营收益 '+fmtW(F.ret):''}${F.tax?' · 年税收 '+fmtW(F.tax):''}</span></td>
+          <td class="r num" data-l="总投资">${fmt(F.cost)}</td><td class="r num" data-l="工期">${F.months} 月</td>
+          <td class="r num" data-l="年维护">${fmt(F.mnt)}</td>
+          <td class="r num" data-l="年净贡献" style="color:${net<0?'var(--red)':'var(--green)'}">${(net<0?'-':'+')+fmt(Math.abs(net))}</td>
+          <td class="r num" data-l="回本">${pb?pb.toFixed(1)+' 年':'—'}</td>
+          <td class="r act"><button class="btn sm" data-build="${id}">测算</button></td>
+        </tr>`;
+      }).join('')}
+    </table>
+    <div class="note"><b>立项之前先问四句</b>　①钱从哪本账出（一般预算 / 基金 / 专项债）？②建成后每年维护费谁来付？③这个项目有没有现金流，几年回本？④这笔支出进了刚性盘子，明年还退得出来吗？<br>很多县的困境不是"没钱建"，是"建得起、养不起"。点「测算」能看到完整账。</div>
+  </div>`;
+}
+
+/* ---------------- 档案 ---------------- */
+function viewExam(){
+  const bd = scoreBreakdown();
+  const f = bd.f;
+  const risk = auditRisk();
+  const ms = minsheng();
+  const v = verdict(bd.score, f);
+  const col = x => x>=0.8?'#2f5a45':x>=0.5?'#8a6d2f':'#8c2b23';
+  const TN = {promote:'提拔', keep:'留任', dismiss:'免职'};
+  const warns = [];
+  if((f.sanbao||1) < 0.95) warns.push(`三保保障率 ${(f.sanbao*100).toFixed(0)}%，低于 95% 不能提拔${(f.sanbao<0.8)?'，低于 80% 直接免职':''}`);
+  if((f.debtRatio||0) > 105) warns.push(`债务率 ${f.debtRatio.toFixed(0)}%，高于 105% 不能提拔${(f.debtRatio>130)?'，高于 130% 直接风险预警':''}`);
+  const P0 = S.politics || {};
+  if((P0.rep===undefined||P0.rep<52) || (P0.boss===undefined||P0.boss<48)) warns.push(`上级评价 ${(P0.rep||50).toFixed(0)} / 主要领导 ${(P0.boss||50).toFixed(0)}，提拔要求 ≥52 / ≥48${(P0.boss<20)?'；低于 20 会被调整分工（隐性红线）':''}`);
+  const nBad = v.msBad || 0;
+  if(nBad >= 2) warns.push(`民生底线欠 ${nBad} 项，不能提拔${(nBad>=3)?'，等级封顶 C':''}`);
+
+  return `
+  <div class="card">
+    <div class="card-h"><h3>年度考核预测</h3><span class="sub">按当前数据模拟 · 年底以 12 月数据结算</span>
+      <span class="right">判定 <b style="color:${v.next==='promote'?'#2f5a45':v.next==='dismiss'?'#8c2b23':'#8a6d2f'}">${TN[v.next]}</b></span></div>
+    <div style="display:flex;align-items:flex-end;gap:18px">
+      <div><div class="muted tiny">预测总分</div><div style="font-size:44px;line-height:1;font-weight:700;font-family:var(--serif);color:${col(bd.score/100)}">${bd.score.toFixed(1)}</div></div>
+      <div class="muted small" style="padding-bottom:6px">满分 100 ／ 当前等级 <b style="color:${v.grade==='A'?'#2f5a45':v.grade==='D'?'#8c2b23':'#8a6d2f'}">${v.grade}</b> ／ ${(function(){
+        const raw = bd.score>=82?'A':bd.score>=70?'B':bd.score>=55?'C':'D';
+        if(raw !== v.grade) return `<b style="color:#8c2b23">分数本应 ${raw} 档，因民生欠 ${v.msBad} 项封顶 ${v.grade}</b>`;
+        return bd.score>=82 ? '已到 A 档上限' : (function(){
+          const line = bd.score>=70 ? ['A（82）',82] : bd.score>=55 ? ['B（70）',70] : ['C（55）',55];
+          return `距 ${line[0]} 还差 ${(line[1]-bd.score).toFixed(1)} 分`;
+        })();
+      })()}</div>
+    </div>
+    <div class="bar" style="margin-top:12px;height:10px"><i style="width:${bd.score}%;background:${col(bd.score/100)}"></i></div>
+    ${warns.length?`<div class="note" style="border-left-color:#8c2b23;margin-top:10px"><b style="color:#8c2b23">当前卡在哪儿</b>　${warns.map(w=>'· '+w).join('<br>')}</div>`:''}
+    <div class="note"><b>怎么算</b>　九项加总，上限 100 分，再加减事项。A ≥ 82，B ≥ 70，C ≥ 55，D < 55。
+    <br><b style="color:var(--red)">民生底线是约束性指标</b>：每项不达标扣 2.5 分（最多扣 10）；<b>欠 1–2 项等级封顶 B，欠 3 项及以上封顶 C</b>——分数再高也评不上优。
+    <br><span class="k">提拔</span>要同时满足五条：总分 ≥ 70、三保 ≥ 95%、债务率 < 105%、上级评价 ≥ 52、主要领导 ≥ 48，<b style="color:var(--red)">且民生四项里至少三项达标</b>。
+    <span class="k">免职</span>只要碰到一条：三保 < 80%、债务率 > 130%、总分 < 48。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>逐项打分</h3><span class="sub">算法、当前值、得分，全部公开</span></div>
+    <table class="tb">
+      <tr><th style="width:120px">考核项</th><th style="width:150px">算法</th><th class="r" style="width:80px">当前值</th><th class="r" style="width:64px">得分</th><th class="r" style="width:64px">满分</th><th style="width:26%">完成度</th></tr>
+      ${bd.items.map(it=>`<tr>
+        <td><b>${it.k}</b></td>
+        <td class="tiny muted">${it.r}</td>
+        <td class="r num">${it.v}</td>
+        <td class="r"><b style="color:${col(it.x)}">${it.score.toFixed(1)}</b></td>
+        <td class="r muted tiny">${it.max}</td>
+        <td><div class="bar"><i style="width:${clamp(it.x*100,0,100)}%;background:${col(it.x)}"></i></div></td>
+      </tr>`).join('')}
+      ${bd.pens.map(pn=>`<tr><td><b style="color:${pn.d>0?'#2f5a45':'#8c2b23'}">${pn.d>0?'加分':'扣分'} · ${pn.k}</b></td><td class="tiny muted">政治账 / 违规项</td><td class="r muted tiny">—</td><td class="r"><b style="color:${pn.d>0?'#2f5a45':'#8c2b23'}">${pn.d>0?'+':''}${pn.d}</b></td><td class="r muted tiny">—</td><td class="tiny muted">${pn.why}</td></tr>`).join('')}
+      <tr><td><b style="color:${risk>0.2?'#8c2b23':'#8a6d2f'}">责任档案倒查</b></td><td class="tiny muted">0.06×严重度 + 0.03×拖延年数</td><td class="r num">${(risk*100).toFixed(0)}%</td><td class="r"><b class="muted">—</b></td><td class="r muted tiny">命中 −12</td><td class="tiny muted">按档案条数与年份算概率，每年抽一次</td></tr>
+      <tr class="sum"><td>合计</td><td></td><td></td><td class="r">${bd.raw.toFixed(1)}</td><td class="r">100</td><td class="tiny muted">${bd.raw>100?'超出上限，按 100 计':''}</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>每一项在考什么，怎么往上加</h3></div>
+    <table class="tb">
+      <tr><th style="width:110px">考核项</th><th>口径</th><th style="width:34%">怎么提高</th></tr>
+      ${bd.items.map(it=>`<tr>
+        <td><b>${it.k}</b><div class="tiny muted">${it.w}</div></td>
+        <td class="small">${it.a}</td>
+        <td class="small muted">${it.up}</td>
+      </tr>`).join('')}
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>民生底线</h3><span class="sub">硬指标 · 不达标就扣分，跟你有没有钱没关系</span></div>
+    <table class="tb">
+      <tr><th style="width:120px">指标</th><th class="r">现有供给</th><th class="r">标准需求</th><th class="r">覆盖率</th><th class="r" style="width:70px">达标线</th><th style="width:24%">差距</th><th class="r" style="width:64px">状态</th></tr>
+      ${ms.map(r=>{
+        const gap = r.k==='water' ? (r.line - r.cov)*100 : (Math.max(0, Math.ceil(r.dem*r.line) - r.sup));
+        const gu = r.k==='water' ? ' 个百分点' : ' '+r.unit;
+        const pct = clamp(r.cov/r.line*100, 0, 100);
+        return `<tr>
+          <td><b>${r.label}</b></td>
+          <td class="r num">${r.k==='water' ? (r.cov*100).toFixed(1)+'%' : fmt(r.sup)+' '+r.unit}</td>
+          <td class="r num muted">${r.k==='water' ? '100%' : fmt(r.dem)+' '+r.unit}</td>
+          <td class="r"><b style="color:${r.ok?'#2f5a45':'#8c2b23'}">${(r.cov*100).toFixed(1)}%</b></td>
+          <td class="r muted tiny">${(r.line*100).toFixed(0)}%</td>
+          <td><div class="bar"><i style="width:${pct}%;background:${r.ok?'#2f5a45':'#8c2b23'}"></i></div>
+            <div class="tiny muted">${r.ok?'已达标，余量 '+Math.abs(gap).toFixed(0)+gu:'还缺 '+Math.abs(gap).toFixed(0)+gu}</div></td>
+          <td class="r">${r.ok?'<span style="color:#2f5a45">达标</span>':'<span style="color:#8c2b23">不达标</span>'}</td>
+        </tr>`;
+      }).join('')}
+      <tr class="sum"><td>民生欠账扣分</td><td colspan="5" class="small muted">每有 1 项不达标扣 2.5 分（最多 10 分）；欠 1–2 项封顶 B，欠 3 项及以上封顶 C，欠 2 项以上不能提拔</td>
+        <td class="r"><b style="color:${ms.filter(r=>!r.ok).length?'#8c2b23':'#2f5a45'}">${ms.filter(r=>!r.ok).length?'−'+(Math.min(10, ms.filter(r=>!r.ok).length*2.5)).toFixed(1):'0'}</b></td></tr>
+    </table>
+    <div class="note"><b>为什么是硬的</b>　这四项是上级对县里的<b>底线要求</b>，不因为你财政紧张就免考。人口每年还在增长（+0.35%），需求自己往上走——<b>民生投入停一年，覆盖率就往下掉一年</b>。这就是公共品供给的刚性：不是你想不想建，是欠账会自己长大。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>事件卡上那些数字，最后去哪了</h3><span class="sub">每个都接上了线，没有白给的数值</span></div>
+    <table class="tb">
+      <tr><th style="width:150px">数值</th><th style="width:34%">谁让它涨跌</th><th>最终影响</th></tr>
+      ${[
+        ['群众满意度','民生支出、接访、建学校医院、舆情处置','<b>直接计分 8 分</b>（(满意度−40)÷45）'],
+        ['环境质量','项目的环境成本、维护费欠付、环保督察','<b>直接计分 8 分</b>（(环境−40)÷40）'],
+        ['税基','招商、产业项目、税基侵蚀的减免政策','<b>决定增值税与企业所得税收入</b>，进而拉动自给率那 24 分'],
+        ['企业信心','招商补贴、非税冲刺、营商环境','进税收景气系数（0.7–1.2 倍）→ 间接影响收入 → 自给率'],
+        ['投资热度','园区、招商、土地供应','同上，进税收景气系数'],
+        ['上级评价（省）','跑省厅次数、审计、舆情、专项债申报','<b>考核 ±3 / −4</b>；低于 55 <b>不能提拔</b>'],
+        ['主要领导','省领导调研、签约项目、常委会沟通','<b>考核 +2 / −5</b>；低于 50 不能提拔，低于 20 直接免职'],
+        ['班子关系','创新、清理存量资金、压支出、接访','<b>低于 40 扣 3 分</b>'],
+        ['信访压力','农民工讨薪、安置滞后、校车与安全问题','<b>高于 70 扣 4 分</b>'],
+        ['责任档案','违规决策（托底拿地、数据不实、打招呼……）','<b>年底倒查</b>：命中扣 12 分，严重时直接免职']
+      ].map(([a,b,c])=>`<tr><td><b>${a}</b></td><td class="small">${b}</td><td class="small">${c}</td></tr>`).join('')}
+    </table>
+    <div class="note"><b>看明白了</b>　前五个改的是"钱和评价"，后五个改的是"人和位置"。你在事件卡上选的每一个 +3 或 −2，最后都落在上面某一行里——不是装饰。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>判定条件</h3><span class="sub">写死的规则，没有隐藏条款</span></div>
+    <table class="tb">
+      <tr><th style="width:90px">结果</th><th>条件</th><th style="width:110px">你现在</th></tr>
+      <tr><td><b style="color:#2f5a45">提拔</b></td><td class="small">总分 ≥ 70 <b>且</b> 三保 ≥ 95% <b>且</b> 债务率 &lt; 105% <b>且</b> 上级评价 ≥ 52 <b>且</b> 主要领导 ≥ 48 <b>且</b> <b style="color:var(--red)">民生四项至少三项达标</b>（六条同时满足）</td>
+        <td class="small">${bd.score>=70?'✓':'✗'} 总分 &nbsp;·&nbsp; ${f.sanbao>=0.95?'✓':'✗'} 三保 &nbsp;·&nbsp; ${f.debtRatio<105?'✓':'✗'} 债务率<br>${S.politics.rep>=52?'✓':'✗'} 上级评价 ${S.politics.rep.toFixed(0)} &nbsp;·&nbsp; ${S.politics.boss>=48?'✓':'✗'} 主要领导 ${S.politics.boss.toFixed(0)}<div class="tiny muted">提升途径：常委会沟通、省领导调研时争取、审计整改到位；跑省厅不看次数，看有没有撞上窗口月。</div></td></tr>
+      <tr><td><b>留任</b></td><td class="small">未达提拔条件，但总分 ≥ 48，且没有触碰免职红线</td>
+        <td class="small">${bd.score>=48?'✓':'✗'} 总分 ≥ 48</td></tr>
+      <tr><td><b style="color:#8c2b23">免职</b></td><td class="small">三保 &lt; 80% <b>或</b> 债务率 &gt; 130% <b>或</b> 总分 &lt; 48（触一条即免）</td>
+        <td class="small">${f.sanbao<0.8?'<b style="color:#8c2b23">已触发</b>':'✓ 未触发'} 三保　${f.debtRatio>130?'<b style="color:#8c2b23">已触发</b>':'✓ 未触发'} 债务率</td></tr>
+    </table>
+    <div class="note"><b>提醒</b>　这个分数是"如果现在就是年底"的模拟，每月都在变。真正结算在每年 12 月，用当月数据。想验证某一项怎么动的，改一个政策，回这张表看它的条往哪边走。</div>
+  </div>`;
+}
+
+function viewFile(){
+  const list = S.flags.fileList||[];
+  return `
+  <div class="card">
+    <div class="card-h"><h3>责任档案</h3><span class="sub">${list.length} 条</span></div>
+    ${list.length?list.map(f=>`
+      <div class="fileitem sev${f.sev}">
+        <div>${esc(f.t)}</div>
+        <div class="fm">${f.m} 月 · 严重程度 ${'●'.repeat(f.sev)}${'○'.repeat(3-f.sev)}</div>
+      </div>`).join(''):'<p class="muted small">干净。至少目前是。</p>'}
+    <div class="note"><b>记录的作用</b>　这些不是"扣分项"，是<span class="k">痕迹</span>。审计、巡视、离任审计、专项检查，任何一次都可能把它们翻出来。财政的钱每一笔都有签字，签字是要负责的——这是"受托责任"（accountability）最具体的形态。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>成绩单</h3><span class="sub">随时可以导出，粘贴给老师</span>
+      <span class="right"><button class="btn small" data-exp="1">导出成绩单</button></span></div>
+    <p class="small muted" style="margin:6px 0">生成内容包括：姓名与县名、任职年限与职务、最终考核分、财政与民生指标、政治账、责任档案、近期重大决策。不含任何浏览器以外的数据。</p>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>决策统计</h3></div>
+    <table class="tb">
+      <tr><td>非税收入冲刺次数</td><td class="r">${S.fiscal.nonTaxPush||0}</td></tr>
+      <tr><td>清理存量资金</td><td class="r">${fmt(S.fiscal.idleCleared||0)} 万</td></tr>
+      <tr><td>盘活资产</td><td class="r">${fmt(S.fiscal.assetSold||0)} 万</td></tr>
+      <tr><td>土地出让收入（累计）</td><td class="r">${fmt(S.fiscal.landRevY||0)} 万</td></tr>
+    </table>
+  </div>`;
+}
+
+/* ---------------- 图鉴 ---------------- */
+function viewBook(){
+  const unlocked = S.flags.concepts||{};
+  const keys = Object.keys(CONCEPT);
+  const n = keys.filter(k=>unlocked[k]).length;
+  return `
+  <div class="card">
+    <div class="card-h"><h3>概念图鉴</h3><span class="sub">已解锁 ${n} / ${keys.length}</span></div>
+    <div class="cards">
+      ${keys.map(k=>{
+        const c = CONCEPT[k], on = !!unlocked[k];
+        return `<div class="cc ${on?'':'lock'}">
+          <div class="cn">${c.n}</div>
+          <div class="ce">${c.e}</div>
+          <div class="cd">${on?c.d:'做出相关决策后解锁。这一条讲的是什么？先猜一猜。'}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+/* =====================================================================
+   弹窗
+   ===================================================================== */
+function closeModal(){ $('modalwrap').classList.add('hidden'); $('modalwrap').innerHTML=''; }
+function openModal(o){
+  const w = $('modalwrap');
+  w.classList.remove('hidden');
+  w.innerHTML = `<div class="modal${o.wide?' wide':''}">
+    <div class="modal-h">${o.kicker?`<div class="kicker">${o.kicker}</div>`:''}<h2>${o.title}</h2></div>
+    <div class="modal-b">${o.body}</div>
+    ${o.footer?`<div class="modal-f">${o.footer}</div>`:''}
+  </div>`;
+  if(o.onMount) o.onMount(w);
+  return w;
+}
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toast._h);
+  toast._h = setTimeout(()=>t.classList.remove('on'), 2400);
+}
+const pn = v => {
+  const a = Math.abs(v);
+  const t = Number.isInteger(a) ? String(a) : a.toFixed(1);
+  return (v>0?'+':v<0?'-':'') + t;
+};
+const sgn = v => (v<0?'<em class="n">':'<em class="p">') + pn(v) + '</em>';
+
+/* 把 fx 翻译成人话 */
+function fxText(fx){
+  if(!fx) return '';
+  const a = [];
+  if(fx.cash) a.push(`库款 ${sgn(fx.cash)}`);
+  if(fx.fund) a.push(`基金账 ${sgn(fx.fund)}`);
+  if(fx.taxBase) a.push(`税基 ${sgn(Math.round(fx.taxBase/100)/100)} 亿`);
+  const PM = {sat:'群众满意度', rep:'上级评价', boss:'主要领导', unity:'班子关系', dev:'企业界', pet:'信访压力'};
+  if(fx.pol) for(const k in fx.pol) a.push(`${PM[k]||k} ${sgn(fx.pol[k])}`);
+  if(fx.ind) for(const k in fx.ind) a.push(k==='warm'?`投资热度 ${sgn(fx.ind[k])}`:`企业信心 ${sgn(fx.ind[k])}`);
+  if(fx.env) a.push(`环境质量 ${sgn(fx.env)}`);
+  if(fx.pop) a.push(`人口 ${sgn(fx.pop)} 万`);
+  if(fx.debt) a.push(`<span class="n">新增债务 ${fmt(fx.debt.amt)} 万（${fx.debt.rate}%）</span>`);
+  if(fx.file) a.push(`<span class="n">责任档案 +1（${'●'.repeat(fx.file.sev)}）</span>`);
+  if(fx.staff) a.push(`供养人员 ${sgn(fx.staff)} 人`);
+  if(fx.proj && PROJ[fx.proj]) a.push(`启动「${PROJ[fx.proj].n}」`);
+  if(fx.cutProj) a.push(`停一个在建项目`);
+  if(fx.pauseProj) a.push(`暂停一个项目一个月`);
+  return a.join('　');
+}
+
+/* 应用效果 */
+function applyFx(fx, opt){
+  if(!fx) return;
+  const _t = (opt && (opt.t||opt.text)) ? String(opt.t||opt.text).replace(/<[^>]*>/g,'').slice(0,18) : '事件处理';
+  if(fx.cash){
+    let v = fx.cash;
+    if(v < 0 && S.cash + v < 0){
+      v = -S.cash;
+      S.log.unshift({m:S.month, t:'库款不足，部分支出只能挂账，明年再补。', c:'bad'});
+    }
+    addEx(_t, v);
+  }
+  if(fx.staff){ S.staff = Math.max(1000, S.staff + fx.staff); }
+  if(fx.fund){ addEx(_t+'（基金账）', fx.fund, 'fund'); if(fx.fund>0){ S.fiscal.landRevY = (S.fiscal.landRevY||0) + fx.fund; } }
+  if(fx.taxBase){ S.taxBase += fx.taxBase; }
+  if(fx.env){ S.env.quality = clamp(S.env.quality + fx.env, 0, 100); }
+  if(fx.pol){ for(const k in fx.pol){ S.politics[k] = clamp((S.politics[k]||50) + fx.pol[k], 0, 100); } }
+  if(fx.ind){
+    if(fx.ind.warm!==undefined) S.ind.warm += fx.ind.warm;
+    if(fx.ind.sentiment!==undefined) S.ind.sentiment = clamp(S.ind.sentiment + fx.ind.sentiment, 0, 100);
+  }
+  if(fx.debt){
+    S.debt.push({n:fx.debt.n||'新增债务（决策形成）', amt:fx.debt.amt, rate:fx.debt.rate||4.5, type:fx.debt.type||'implicit'});
+    if((fx.debt.type||'implicit')==='implicit') unlock('moral_hazard');
+  }
+  if(fx.flag){ S.flags[fx.flag] = true; }
+  if(fx.file){
+    if(!S.flags.fileList) S.flags.fileList = [];
+    S.flags.fileList.unshift({t:fx.file.t, sev:fx.file.sev, m:S.year+'/'+S.month});
+    S.log.unshift({m:S.month, t:'形成一条责任记录：'+fx.file.t, c:'bad'});
+  }
+  if(fx.proj) startProject(fx.proj, true);
+  if(fx.cutProj){
+    const act = S.projects.filter(p=>!p.done && !p.cut);
+    if(act.length){ const p = act.sort((a,b)=>b.cost-a.cost)[0]; p.cut = true; p.done = true;
+      S.log.unshift({m:S.month, t:`「${PROJ[p.id].n}」停工。已经花掉的钱变成了沉没成本。`, c:'bad'});
+      S.politics.sat -= 2; }
+  }
+  if(fx.pauseProj){
+    const act = S.projects.filter(p=>!p.done && !p.paused);
+    if(act.length){ act[0].paused = true; act[0]._pauseLeft = 1; }
+  }
+  if(fx.end){ window.__forceEnd = fx.end; }
+}
+
+/* 立项 */
+function startProject(id, free){
+  if(S.projects.some(p=>p.id===id && !p.done)) return;
+  const F = PROJ[id];
+  S.projects.push({
+    id, cost:F.cost, months:F.months, mnt:F.mnt||0, paid:0, left:F.months,
+    done:false, paused:false, run:0,
+    ret:F.ret||0, retKind:F.retKind||'none', tax:F.tax||0, lag:F.lag||0
+  });
+  S.log.unshift({m:S.month, t:`立项：${F.n}，总投资 ${fmtW(F.cost)}，工期 ${F.months} 个月，建成后年维护 ${fmtW(F.mnt)}。`, c:'good'});
+  if(!free) unlock(F.kind==='bond'?'debt_issuance':'public_good');
+  if(F.cat==='教育' || F.cat==='卫健') unlock('samuelson');
+  if(F.cat==='城建' || F.cat==='文旅') unlock('free_rider');
+  if(F.cat==='产业') unlock('tax_base');
+}
+
+/* 概念解锁 */
+function unlock(k){
+  if(!k || !CONCEPT[k]) return;
+  if(!S.flags.concepts) S.flags.concepts = {};
+  if(!S.flags.concepts[k]){
+    S.flags.concepts[k] = 1;
+    toast('解锁概念：「'+CONCEPT[k].n+'」');
+  }
+}
+
+/* =====================================================================
+   事件
+   ===================================================================== */
+function drawEvents(){
+  const now = S.year*12 + S.month;
+  const pool = EVENTS.filter(e=>{
+    const sc = S.seen[e.id];
+    if(e.once && sc) return false;
+    if(e.mo && e.mo.indexOf(S.month) < 0) return false;
+    if(e.act && !(Array.isArray(e.act) ? e.act.includes(S.act) : e.act === S.act)) return false;
+    if(e.when && !e.when()) return false;
+    if(sc){
+      if(Math.floor(sc/12) === S.year) return false;   // 同一年内不重复
+      if(now - sc < 18) return false;                  // 至少隔 18 个月
+    }
+    return true;
+  });
+  const out = [];
+  const n = Math.random() < 0.55 ? 2 : 1;
+  for(let k=0;k<n && pool.length;k++){
+    let tot = 0;
+    const wOf = e => (e.w||5) * ((Array.isArray(e.act) ? e.act.includes(S.act) : e.act===S.act) ? 2.2 : 1) * (0.6 + Math.random()*0.8);
+    pool.forEach(e=> tot += wOf(e));
+    let r = Math.random()*tot, idx = 0;
+    for(let i=0;i<pool.length;i++){ r -= wOf(pool[i]); if(r<=0){ idx=i; break; } }
+    const e = pool.splice(idx,1)[0];
+    S.seen[e.id] = now;
+    out.push(e);
+  }
+  return out;
+}
+
+function showEvent(ev, done){
+  const body = `<p style="font-size:13.5px;line-height:2;margin:0 0 16px;text-align:justify">${ev.text}</p>
+    <div style="display:flex;flex-direction:column;gap:9px">
+      ${ev.opts.map((o,i)=>`<button class="opt" data-i="${i}">
+        <b>${o.t}</b>
+        <div class="fx">${o.n?o.n+'<br>':''}${fxText(o.fx)}</div>
+      </button>`).join('')}
+    </div>`;
+  const w = openModal({kicker:'本月议程外 · 突发事项', title:ev.title, body});
+  w.querySelectorAll('.opt').forEach(b=>{
+    b.onclick = ()=>{
+      const o = ev.opts[+b.dataset.i];
+      closeModal();
+      S.history.push({m:S.year+'/'+S.month, ev:ev.id, t:ev.title, o:o.t});
+      applyFx(o.fx, o);
+      unlock(o.note);
+      calcFiscal();
+      render();
+      if(window.__forceEnd){ const e = window.__forceEnd; window.__forceEnd = null; gameOver(e); return; }
+      done && done();
+    };
+  });
+}
+
+/* =====================================================================
+   月度流程
+   ===================================================================== */
+function ensureProv(){
+  const Y = S.year;
+  if(!S.prov || S.prov.y !== Y){
+    const a = 2 + Math.floor(Math.random()*10);      // 3–11 月之间
+    let b = 2 + Math.floor(Math.random()*10);
+    if(b === a) b = a === 11 ? 2 : a + 1;
+    S.prov = {y:Y, pool: Math.round(rnd(5000,9000)/100)*100, slots:[a,b].sort((x,y)=>x-y), hits:0};
+  }
+  return S.prov;
+}
+
+function nextMonthClick(){
+  if(!S || S.over) return;
+  if(S._busy) return;
+  if($('modalwrap').classList.contains('hidden') === false) return;
+  S._busy = true;   // 防止连点两次导致同一个月被结算两遍
+
+  // 记录月初水位：月底用"库款变化"对账，学生才能看清钱到底去哪了
+  S._cash0 = S.cash; S._fund0 = S.fund; S._tb0 = S.taxBase; EX = [];
+
+  let agMsg = null;
+  if(UI.agenda){
+    try { agMsg = AGENDA[UI.agenda].fn(); } catch(e){ agMsg = null; }
+    UI.agenda = null;
+  }
+  const q = drawEvents();
+  S.eventQueue = q;
+  runQueue(0, agMsg);
+}
+function runQueue(i, agMsg){
+  if(i >= S.eventQueue.length){ finishMonth(agMsg); return; }
+  showEvent(S.eventQueue[i], ()=> runQueue(i+1, agMsg));
+}
+function finishMonth(agMsg){
+  const lg = monthTick();
+  const actNow = clamp(0.82 + S.ind.sentiment/500 + S.ind.warm*0.012, 0.7, 1.2);
+  const trShare = (S.rev.tg + S.rev.ts) / Math.max(1, revTotal());
+  if(trShare > 0.52) unlock('transfer_dependency');
+  if(trShare > 0.58) unlock('flypaper');
+
+  const incRows = revItems().map(r=>`<tr><td>${r[0]}</td><td class="r">${fmt(r[1])}</td></tr>`).join('');
+  const pjRows = (lg.pRet||lg.pTax||lg.pRetF) ? `
+    ${lg.pRet>0.5?`<tr><td>建成项目经营收益</td><td class="r">${fmt(lg.pRet)}</td></tr>`:''}
+    ${lg.pTax>0.5?`<tr><td>园区与商业项目新增税源</td><td class="r">${fmt(lg.pTax)}</td></tr>`:''}
+  ` : '';
+  const expRows = `
+    <tr><td>工资福利</td><td class="r">${fmt(lg.wPaid)}</td></tr>
+    <tr><td>机关运转</td><td class="r">${fmt(lg.oPaid)}</td></tr>
+    <tr><td>基本民生</td><td class="r">${fmt(lg.lPaid)}</td></tr>
+    ${lg.mPaid>0.5?`<tr><td>项目维护费</td><td class="r">${fmt(lg.mPaid)}</td></tr>`:''}
+    <tr><td>专项业务与对下转移</td><td class="r">${fmt(lg.xPaid)}</td></tr>
+    <tr><td>债务付息</td><td class="r">${fmt(lg.iPaid)}</td></tr>
+    <tr><td>工程款</td><td class="r">${fmt(lg.projPay||0)}</td></tr>`;
+
+  const ex = lg.extra || [];
+  const exRows = ex.map(e=>`<tr><td>${esc(e.label)}${e.acc==='fund'?'<span class="tiny muted"> · 基金账</span>':''}</td><td class="r" style="color:${e.amt<0?'var(--red)':'var(--green)'}">${(e.amt<0?'-':'+')+fmt(Math.abs(e.amt))}</td></tr>`).join('');
+  const exNet = ex.reduce((a,e)=> a + (e.acc==='fund' ? 0 : e.amt), 0);
+  const fundDelta = ex.filter(e=>e.acc==='fund').reduce((a,e)=>a+e.amt,0) + (lg.pRetF||0);
+  const tb0 = (S._tb0 === undefined ? S.taxBase : S._tb0);
+  const tbDelta = Math.round(S.taxBase - tb0);
+
+  const body = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px" class="two-col">
+      <div>
+        <div class="sec-t">收入 · 常规</div>
+        <table class="tb">${incRows}${pjRows}
+          <tr class="sum"><td>收入合计</td><td class="r">${fmt(lg.inc)}</td></tr></table>
+      </div>
+      <div>
+        <div class="sec-t">支出 · 本月实付</div>
+        <table class="tb">${expRows}
+          <tr class="sum"><td>支出合计</td><td class="r">${fmt(lg.wPaid+lg.oPaid+lg.lPaid+lg.mPaid+lg.xPaid+lg.iPaid+(lg.projPay||0))}</td></tr></table>
+      </div>
+    </div>
+
+    <div style="margin-top:14px">
+      <div class="sec-t">本月非常规收支 · 你的议程与选择留下的痕迹</div>
+      ${ex.length?`<table class="tb">${exRows}<tr class="sum"><td>小计（进一般公共预算）</td><td class="r">${(exNet<0?'-':'+')+fmt(Math.abs(exNet))}</td></tr></table>`
+        :'<p class="tiny muted" style="margin:4px 0">这个月没有额外收支，一切按常规账走。</p>'}
+    </div>
+
+    ${tbDelta!==0?`<div style="margin-top:14px">
+      <div class="sec-t">税基 · 这个月你的税源变厚了还是变薄了</div>
+      <table class="tb">
+        <tr><td>期初税基</td><td class="r">${(tb0/10000).toFixed(1)} 亿元</td></tr>
+        <tr><td>本月变动</td><td class="r" style="color:${tbDelta<0?'var(--red)':'var(--green)'}">${(tbDelta<0?'-':'+')+(Math.abs(tbDelta)/10000).toFixed(2)} 亿元</td></tr>
+        <tr class="sum"><td>期末税基</td><td class="r">${(S.taxBase/10000).toFixed(1)} 亿元</td></tr>
+        <tr style="background:#fbf8f0"><td>折合每月税收</td><td class="r">${fmt(S.taxBase*TAX_RATE*actNow)} 万</td></tr>
+        <tr style="background:#fbf8f0"><td>折合全年税收</td><td class="r">${fmt(S.taxBase*TAX_RATE*actNow*12)} 万</td></tr>
+      </table>
+      <p class="tiny muted" style="margin:6px 0 0">税基不是现金，它决定<b>下个月起</b>能收多少税。地方综合税负约 <b>${(TAX_RATE*12*100).toFixed(1)}%</b>（县级留成后的口径），也就是 <b>每 1 亿元税基 ≈ 全年多收 ${fmt(10000*TAX_RATE*12)} 万、每月多收 ${fmt(10000*TAX_RATE)} 万</b>。招商、产业项目、税源回流都会抬它；税基侵蚀、企业外迁会削它。</p>
+    </div>`:''}
+
+    <div style="margin-top:14px">
+      <div class="sec-t">对账</div>
+      <table class="tb">
+        <tr><td>期初库款</td><td class="r">${fmt(lg.cash0)}</td></tr>
+        <tr><td>常规净流量（收入 − 支出）</td><td class="r" style="color:${lg.net<0?'var(--red)':'var(--green)'}">${(lg.net<0?'-':'+')+fmt(Math.abs(lg.net))}</td></tr>
+        <tr><td>非常规净额（议程 / 事件）</td><td class="r" style="color:${exNet<0?'var(--red)':'var(--green)'}">${(exNet<0?'-':'+')+fmt(Math.abs(exNet))}</td></tr>
+        <tr class="sum"><td>期末库款</td><td class="r">${fmt(S.cash)}</td></tr>
+        ${Math.abs(fundDelta)>0.5?`<tr><td>基金账变动（土地出让 / 经营收益）</td><td class="r">${(fundDelta<0?'-':'+')+fmt(Math.abs(fundDelta))}</td></tr>`:''}
+      </table>
+    </div>
+
+    ${agMsg?`<div class="note" style="margin-top:12px"><b>本月议程</b>　${agMsg}　<span class="tiny muted">—— ${(Math.abs(exNet)<1 && Math.abs(tbDelta)>0) ? '这一笔只动了税基，没有现金进出；影响从下个月起才体现在税收里。' : '这笔钱已经记进上面的"非常规收支"。'}</span></div>`:''}
+    ${lg.gap>1?`<div class="note" style="margin-top:10px;border-left-color:var(--red)"><b style="color:var(--red)">三保出现缺口</b>　缺口 ${fmtW(lg.gap)}。工资或民生支出被压缩，这会记在档案里。</div>`:''}
+    ${(lg.gapM||0)>1?`<div class="note" style="margin-top:10px;border-left-color:var(--red)"><b style="color:var(--red)">维护费欠付</b>　建成项目养不起，设施停摆。</div>`:''}
+    ${S.cash<0?`<div class="note" style="margin-top:10px;border-left-color:var(--red)"><b style="color:var(--red)">库款透支</b>　账上已经是负数。现实中这意味着向平台公司或上级财政临时借垫。</div>`:''}
+  `;
+  const w = openModal({
+    kicker:`${S.year} 年 ${S.month} 月 · 月度结算`,
+    title: lg.netAll<0 ? '这个月，钱又少了' : '这个月账勉强平了',
+    body,
+    wide:true,
+    footer:`<button class="btn primary" id="m-ok">继续</button>`
+  });
+  w.querySelector('#m-ok').onclick = ()=>{ closeModal(); advance(); };
+}
+
+function advance(){
+  // 项目暂停到期
+  S.projects.forEach(p=>{ if(p.paused && p._pauseLeft!==undefined){ p._pauseLeft--; if(p._pauseLeft<=0){ p.paused=false; delete p._pauseLeft; } } });
+
+  // 三保连续缺口计数
+  if(S.fiscal.sanbao < 0.9){ S.flags.sanbaoBad = (S.flags.sanbaoBad||0)+1; } else { S.flags.sanbaoBad = 0; }
+
+  // 终局检查
+  if(S.cash < -3000) return gameOver('collapse');
+  if(S.fiscal.debtRatio > 150) return gameOver('debt');
+  if((S.flags.sanbaoBad||0) >= 3) return gameOver('collapse');
+
+  S.month++;
+  if(S.month > 12){ S.month = 12; return yearEnd(); }
+  const pv = ensureProv();
+  if(pv.slots.indexOf(S.month) >= 0 && pv.hits < 2 && !S.flags['warnP'+S.month]){
+    S.flags['warnP'+S.month] = true;
+    S.log.unshift({m:S.month, t:'财政局长来汇报：省财政厅那边传话，这个月竞争性专项的盘子可能要动。要不要跑一趟，你定。', c:'good'});
+  }
+  autosave();
+  render();
+  toast(`进入 ${S.year} 年 ${S.month} 月`);
+}
+
+/* =====================================================================
+   年度考核
+   ===================================================================== */
+const ACT_ROLE = {1:'副县长（分管财政）', 2:'县长', 3:'县委书记', 4:'市委常委·常务副市长（分管财政）', 5:'市长'};
+
+function yearEnd(){
+  const rep = yearReport();
+  const nextLabel = rep.next==='promote' ? '拟提拔' : rep.next==='dismiss' ? '调整分工' : '留任';
+  const bd = rep.bd;
+  const col = x => x>=0.8?'#2f5a45':x>=0.5?'#8a6d2f':'#8c2b23';
+  const body = `
+    <div style="text-align:center;margin-bottom:18px">
+      <div style="font-family:var(--serif);font-size:56px;color:var(--green);line-height:1">${rep.grade}</div>
+      <div style="font-size:12px;color:var(--ink2);letter-spacing:2px;margin-top:6px">年度考核综合得分 ${rep.score.toFixed(1)}</div>
+      <div style="font-size:13px;margin-top:8px">组织结论：<b>${nextLabel}</b></div>
+    </div>
+    <table class="tb">
+      <tr><th>考核项</th><th class="r">数值</th><th class="r">得分</th><th class="r">满分</th></tr>
+      ${bd.items.map(it=>`<tr><td>${it.k}</td><td class="r num">${it.v}</td><td class="r"><b style="color:${col(it.x)}">${it.score.toFixed(1)}</b></td><td class="r muted tiny">${it.max}</td></tr>`).join('')}
+      ${bd.pens.map(pn=>`<tr><td style="color:${pn.d>0?'#2f5a45':'#8c2b23'}">${pn.d>0?'加分':'扣分'} · ${pn.k}</td><td class="r muted tiny">${pn.why}</td><td class="r" style="color:${pn.d>0?'#2f5a45':'#8c2b23'}"><b>${pn.d>0?'+':''}${pn.d}</b></td><td class="r muted tiny">—</td></tr>`).join('')}
+      ${rep.hit?`<tr><td style="color:#8c2b23"><b>责任档案倒查命中</b></td><td class="r muted tiny">风险 ${(rep.risk*100).toFixed(0)}%</td><td class="r" style="color:#8c2b23"><b>−12</b></td><td class="r muted tiny">—</td></tr>`
+        :`<tr><td class="muted">责任档案倒查未命中</td><td class="r muted tiny">风险 ${(rep.risk*100).toFixed(0)}%</td><td class="r muted tiny">0</td><td class="r muted tiny">—</td></tr>`}
+      <tr class="sum"><td>合计</td><td class="r muted tiny">库款 ${fmt(rep.cash)} / 基金 ${fmt(rep.fund)}</td><td class="r">${bd.raw.toFixed(1)}</td><td class="r">100</td></tr>
+    </table>
+    ${rep.bossTalk?`<div class="note" style="margin-top:14px;border-left-color:#8c2b23"><b style="color:#8c2b23">主要领导找你谈话了</b>　他说："你把账算得不错，但我不知道你在干什么。"这话不是表扬。<b>这一次算留任，但这条线只给一次机会</b>——明年主要领导评价还在 20 分以下，分工就要调整。修的办法是有的：常委会上主动沟通、请他来看一次现场、把重点项目挂到他关心的事上。</div>`:''}
+    <div class="note" style="margin-top:14px"><b>考核看什么</b>　不是看你花了多少钱，是看你把有限的钱安排成了什么样。自给率说明你在多大程度上不靠上级活着；债务率说明你把未来借了多少；三保说明你有没有让最基本的承诺落空。每一项的算法和权重都在「考核」页，随时可查。</div>
+  `;
+  const w = openModal({
+    kicker:`${S.year} 年度 · 考核`, title:'一年过去了',
+    body, footer:`<button class="btn primary" id="y-ok">看结论</button>`
+  });
+  w.querySelector('#y-ok').onclick = ()=>{
+    closeModal();
+    S.pop = +((S.pop||POP) * 1.0035).toFixed(2);   // 人口自然增长，民生需求跟着涨
+    resolveYear(rep);
+  };
+}
+
+function resolveYear(rep){
+  if(rep && rep.score!==undefined && S.fiscal.score===undefined){ S.fiscal.score = rep.score; S.fiscal.grade = rep.grade; }
+  if(rep.next === 'promote'){
+    if(S.act >= 5){ return gameOver('promote'); }
+    const oldRole = ACT_ROLE[S.act];
+    S.act++;
+    if(S.act === 4 && S.place) S.place = S.place.replace(/县$/,'市');
+    S.year++; S.month = 1;
+    S.cash += 8000; S.fund += 4000;
+    S.taxBase *= 1.08; S.rev.tg += 3000;
+    S.politics.rep += 4;
+    autosave();
+    const w = openModal({
+      kicker:'组织决定', title:'你被提拔了',
+      body:`<p style="font-size:13.5px;line-height:2;text-align:justify">${S.act>=4?'省委组织部':'市委'}研究决定，你由<b>${oldRole}</b>转任<b>${ACT_ROLE[S.act]}</b>。交接那天，前任留下一句话："账还是那本账，只是签字的人换了。"</p>
+      <div class="note"><b>新的约束</b>　${S.act>=4
+        ? '你从县里调到了市里。市本级的盘子比县里大得多，但你能直接签字的，还是这一块——教育、卫健、交通、债务、三保，一件没少，只是每一件后面都多了一个县。下面几个县的财政局长开始往你办公室跑。'
+        : '职位变了，账没有变。你多了一点调度权，也多了一层责任：现在这个县的全部财政风险，最终都记在你的名下。'}</div>`,
+      footer:`<button class="btn primary" id="p-ok">继续</button>`
+    });
+    w.querySelector('#p-ok').onclick = ()=>{ closeModal(); render(); };
+    return;
+  }
+  if(rep.next === 'dismiss'){ return gameOver('dismiss'); }
+  // 留任
+  S.year++; S.month = 1;
+  S.cash += 2000;
+  autosave();
+  const w = openModal({
+    kicker:'组织决定', title:'留任一年',
+    body:`<p style="font-size:13.5px;line-height:2;text-align:justify">考核过了，但没有提拔。你继续在这个位置上，账还是那本账。上级给了一笔 2,000 万元的调度资金，算是"再给你一年时间"。</p>
+    <div class="note"><b>留任不是失败</b>　在真实的县级财政里，"平稳"本身就是成绩。很多县连平稳都做不到。</div>`,
+    footer:`<button class="btn primary" id="k-ok">继续</button>`
+  });
+  w.querySelector('#k-ok').onclick = ()=>{ closeModal(); render(); };
+}
+
+function reportText(){
+  const f = S.fiscal || {};
+  const ms = minsheng();
+  const list = (S.flags && S.flags.fileList) || [];
+  const key = S.endKey || 'keep';
+  const end = (key==='promote' && S.act>=5) ? ENDINGS.promote_top : (ENDINGS[key] || ENDINGS.keep);
+  const logs = (S.log||[]).slice(0,12).map(l=>'· '+(l.m||'')+'月 '+String(l.t||'').replace(/<[^>]+>/g,'')).join('\n');
+  return `《钱从哪里来》· 县域公共经济决策模拟 — 成绩单
+────────────────────────
+姓名：${S.name||'—'}
+县名：${S.place||'—'}
+结局：${end.t}
+结束原因：${S.endReason || (S.over ? endReason(S.endKey||S.ending||'keep') : '未结束')}
+任职：${S.year} 年 · ${ACT_ROLE[S.act]||'副县长'}（第 ${S.act} 级 / 共 5 级）
+
+【财政指标】
+考核总分：${f.score!==undefined ? f.score.toFixed(1)+' / 100'+(f.grade?'（'+f.grade+' 档）':'') : '未考核'}
+期末库款：${fmt(S.cash)} 万元
+政府性基金：${fmt(S.fund)} 万元
+债务余额：${fmt(debtTotal())} 万元　债务率：${(f.debtRatio||0).toFixed(0)}%
+财政自给率：${((f.selfSuff||0)*100).toFixed(1)}%　刚性支出占比：${((f.rigidity||0)*100).toFixed(1)}%
+三保保障率：${((f.sanbao!==undefined?f.sanbao:1)*100).toFixed(0)}%
+
+【民生底线】
+${ms.map(r=>'· '+r.label+'：'+(r.cov*100).toFixed(1)+'%（底线 '+(r.line*100).toFixed(0)+'%，'+(r.ok?'达标':'未达标')+'）').join('\n')}
+
+【政治账】
+上级评价：${(S.politics.rep||50).toFixed(0)}　主要领导：${(S.politics.boss||50).toFixed(0)}　班子关系：${(S.politics.unity||50).toFixed(0)}
+责任档案：${list.length} 条${list.length?'（'+list.slice(0,3).map(x=>x.t).join('；')+(list.length>3?' 等':'')+'）':''}
+
+【近期决策】
+${logs||'· 无记录'}
+────────────────────────
+本成绩单由游戏自动生成，数据与浏览器内存档一致。`;
+}
+
+function exportReport(){
+  const txt = reportText();
+  const done = ()=> toast('成绩单已复制，粘贴到作业里就行');
+  const fallback = ()=>{
+    const w = openModal({
+      kicker:'导出', title:'复制这份成绩单',
+      body:`<p class="small muted" style="margin:0 0 8px">浏览器不允许直接写剪贴板，请全选下面这段文字手动复制（Ctrl/Cmd + A 再 C）。</p>
+        <textarea id="rp-t" style="width:100%;height:320px;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.7;border:1px solid #ddd6c6;border-radius:6px;padding:10px;background:#fffdf8">${esc(txt)}</textarea>`,
+      footer:`<button class="btn primary" id="rp-ok">好</button>`
+    });
+    const ta = w.querySelector('#rp-t'); ta.focus(); ta.select();
+    w.querySelector('#rp-ok').onclick = ()=> closeModal();
+  };
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done).catch(fallback);
+    } else fallback();
+  }catch(e){ fallback(); }
+}
+
+function endReason(key){
+  if(key === 'promote') return S.act >= 5 ? '五级任期走完，正常离任' : '考核通过，提拔';
+  if(key === 'collapse') return '连续三个月发不出工资，三保断裂';
+  if(key === 'debt') return '债务率越过红线，被列入风险预警';
+  if(key === 'audit') return '审计与巡视的问题线索被并案';
+  if(key === 'dismiss'){
+    const f = S.fiscal || {};
+    const P = S.politics || {};
+    if((f.sanbao !== undefined) && f.sanbao < 0.8) return `三保保障率跌到 ${(f.sanbao*100).toFixed(0)}%，工资、运转、民生有一样没兜住`;
+    if((f.debtRatio||0) > 130) return `债务率 ${(f.debtRatio).toFixed(0)}%，越过 130% 红线`;
+    if(P.boss !== undefined && P.boss < 20) return `主要领导对你的工作严重不满（评价 ${P.boss.toFixed(0)}），这是隐性红线`;
+    const sc = (S.lastRep && Number.isFinite(S.lastRep.score)) ? S.lastRep.score
+             : (Number.isFinite(f.score) ? f.score : 0);
+    return `年度考核总分 ${sc.toFixed(1)}，低于留任线 48 分`;
+  }
+  return '考核结果为留任';
+}
+
+function overBanner(){
+  const key = S.endKey || S.ending || 'keep';
+  const E = (key==='promote' && S.act>=5) ? ENDINGS.promote_top : (ENDINGS[key] || ENDINGS.keep);
+  const bad = E.k !== 'good';
+  return `<div class="card" style="border-left:4px solid ${bad?'#8c2b23':'#2f5a45'}">
+    <div class="card-h"><h3>本局已结束 · ${E.t}</h3><span class="sub">下面是这一局的最后一份账</span>
+      <span class="right"><button class="btn small" data-exp="1">导出成绩单</button>
+      <button class="btn small" id="ov-restart">重新开一局</button></span></div>
+    <p class="small" style="margin:8px 0 0">结束原因：<b style="color:${bad?'#8c2b23':'#2f5a45'}">${endReason(key)}</b>。
+    任职 ${S.year} 年 · ${ACT_ROLE[S.act]||'副县长'} · 库款 ${fmtW(S.cash)} · 债务率 ${(S.fiscal.debtRatio||0).toFixed(0)}%。
+    前面的页面还能翻，账是最后那个月的账，不会再往下走了。</p>
+  </div>`;
+}
+
+function gameOver(key){
+  const E = (key==='promote' && S.act>=5) ? ENDINGS.promote_top : (ENDINGS[key] || ENDINGS.keep);
+  S.over = true; S.ending = key; S.endKey = key; S.endReason = endReason(key);
+  autosave();
+  const body = `<p style="font-size:13.5px;line-height:2.1;text-align:justify">${E.d}</p>
+    <div class="note" style="margin-top:16px"><b>本局数据</b>　任职 ${S.year} 年 · ${ACT_ROLE[S.act]||'副县长'}　·　库款 ${fmtW(S.cash)}　·　债务余额 ${fmtW(debtTotal())}　·　债务率 ${S.fiscal.debtRatio.toFixed(0)}%</div>
+    <div class="note" style="margin-top:10px"><b>复盘</b>　财政的困境很少来自某一次错误决策，而是来自一连串"这次先这样"的累积。你可以在「档案」页看到自己签过的每一笔。</div>`;
+  const w = openModal({
+    kicker: E.k==='good'?'结局 · 上行':E.k==='mid'?'结局 · 平局':'结局 · 下行',
+    title: E.t, body,
+    footer:`<button class="btn" id="e-exp">导出成绩单</button><button class="btn" id="e-file">查看档案</button><button class="btn primary" id="e-home">回到主菜单</button>`
+  });
+  w.querySelector('#e-exp').onclick = ()=> exportReport();
+  w.querySelector('#e-file').onclick = ()=>{ closeModal(); UI.tab='file'; render(); };
+  w.querySelector('#e-home').onclick = ()=>{ closeModal(); S=null; render(); renderSlots(); };
+}
+
+/* =====================================================================
+   存档
+   ===================================================================== */
+function saveSlot(i, st){
+  try{ localStorage.setItem(SAVE_PREFIX+i, JSON.stringify(st)); return true; }catch(e){ return false; }
+}
+function loadSlot(i){
+  try{ const raw = localStorage.getItem(SAVE_PREFIX+i); return raw?JSON.parse(raw):null; }catch(e){ return null; }
+}
+function autosave(){ if(S && S.slot) saveSlot(S.slot, S); }
+
+function slotMeta(st){
+  if(!st) return null;
+  return {
+    t:`${st.place||'—'} · ${st.name||'匿名'}`,
+    s:`第 ${st.year} 年 ${st.month} 月 · ${ACT_ROLE[st.act||1]||'副县长'}　库款 ${fmt(st.cash)} 万`,
+    over: st.over ? (ENDINGS[st.ending]||{}).t||'已结束' : null
+  };
+}
+
+function renderSlots(){
+  const box = $('slots');
+  if(!box) return;
+  const CN = ['一','二','三'];
+  box.innerHTML = [1,2,3].map(i=>{
+    const st = loadSlot(i), m = slotMeta(st);
+    const on = UI.slot === i;
+    return `<div class="slot ${on?'on':''}" data-slot="${i}" style="${on?'border-color:var(--green);background:#fff':''}">
+      <div class="no">${CN[i-1]}</div>
+      <div class="info">
+        <b>${m?m.t:'空存档位'}</b>
+        <span>${m?m.s:'点击选择此位'}</span>
+        ${m&&m.over?`<span style="color:var(--red)">上局结局：${m.over}</span>`:''}
+      </div>
+      ${m?`<button class="btn sm" data-del="${i}">删除</button>`:''}
+    </div>`;
+  }).join('');
+  box.querySelectorAll('.slot').forEach(el=>{
+    el.onclick = (e)=>{
+      if(e.target.dataset.del) return;
+      const i = +el.dataset.slot;
+      UI.slot = i;
+      const st = loadSlot(i);
+      renderSlots();
+      if(st){
+        const w = openModal({
+          kicker:'存档', title:`继续第 ${i} 位 · ${st.name||'匿名'}`,
+          body:`<table class="tb">
+            <tr><td>地点</td><td class="r">${st.place}</td></tr>
+            <tr><td>进度</td><td class="r">第 ${st.year} 年 ${st.month} 月</td></tr>
+            <tr><td>职务</td><td class="r">${ACT_ROLE[st.act||1]}</td></tr>
+            <tr><td>库款</td><td class="r">${fmtW(st.cash)}</td></tr>
+            <tr><td>债务余额</td><td class="r">${fmtW((st.debt||[]).reduce((a,d)=>a+d.amt,0))}</td></tr>
+            <tr><td>档案</td><td class="r">${((st.flags||{}).fileList||[]).length} 条</td></tr>
+          </table>`,
+          footer:`<button class="btn" id="s-cancel">取消</button><button class="btn primary" id="s-load">继续此局</button>`
+        });
+        w.querySelector('#s-cancel').onclick = closeModal;
+        w.querySelector('#s-load').onclick = ()=>{ closeModal(); S = st; S.slot = i; UI.tab='over'; UI.agenda=null; calcFiscal(); render(); };
+      }
+    };
+  });
+  box.querySelectorAll('[data-del]').forEach(b=>{
+    b.onclick = (e)=>{
+      e.stopPropagation();
+      const i = +b.dataset.del;
+      const w = openModal({
+        kicker:'删除存档', title:'确定删除？',
+        body:`<p style="font-size:13px;line-height:1.9">第 ${i} 位存档将被清除，无法恢复。</p>`,
+        footer:`<button class="btn" id="d-no">保留</button><button class="btn danger" id="d-yes">删除</button>`
+      });
+      w.querySelector('#d-no').onclick = closeModal;
+      w.querySelector('#d-yes').onclick = ()=>{ localStorage.removeItem(SAVE_PREFIX+i); closeModal(); renderSlots(); };
+    };
+  });
+}
+
+function startNew(){
+  const name = ($('in-name').value||'').trim() || '匿名';
+  const place = ($('in-place').value||'').trim() || '青川县';
+  const i = UI.slot || 1;
+  const occupied = !!loadSlot(i);
+  const go = ()=>{
+    const st = newState(name, place);
+    st.slot = i; st.act = 1; st.role = ACT_ROLE[1];
+    st.flags.concepts = { sanbao:1, rigidity:1 };
+    st.flags.fileList = [];
+    S = st;
+    UI.tab = 'over'; UI.agenda = null;
+    calcFiscal();
+    saveSlot(i, S);
+    render();
+    const w = openModal({
+      kicker:'第一幕 · 副县长（分管财政）',
+      title:'你接手的，是一本什么样的账',
+      body:`<div style="font-size:13px;line-height:2;text-align:justify">
+        <p>${esc(place)}，常住人口 38 万，财政供养人员 9,000 人。</p>
+        <p>你打开账本，看到三行数字：</p>
+        <table class="tb" style="margin:10px 0">
+          <tr><td>一般公共预算库款</td><td class="r">1.5 亿（约合半个月支出）</td></tr>
+          <tr><td>政府性基金余额（土地出让）</td><td class="r">1.2 亿</td></tr>
+          <tr><td>债务余额（隐性 22 亿 + 专项债 6 亿）</td><td class="r">28 亿</td></tr>
+        </table>
+        <p>每月支出约 2.57 亿，收入约 2.56 亿。<b>账面上勉强平，实际上每月净流出两三百万。</b></p>
+        <p>财政局长说："这本账，看着是平的。可您只要动一笔——省里要配套、教师绩效要补发、哪个项目要开工——它就破了。钱从哪里来，这是您要回答的问题。"</p>
+        </div>
+        <div class="note"><b>怎么玩</b>　每月选一项议程（跑省厅、招商、压支出、谈债务……），然后点「下月」。途中会有突发事项要你当场决定。每个月只有一次重点工作的机会——这就是稀缺性。</div>
+        <div class="note"><b>三个账本</b>　财政账（钱够不够）、公共账（事办没办成）、政治账（关系和评价）。任何一个崩了，这局就结束。</div>`,
+      footer:`<button class="btn primary" id="n-ok">开始</button>`
+    });
+    w.querySelector('#n-ok').onclick = closeModal;
+  };
+  if(occupied){
+    const w = openModal({
+      kicker:'提示', title:`第 ${i} 位已有存档`,
+      body:`<p style="font-size:13px;line-height:1.9">继续新建将覆盖原有进度。</p>`,
+      footer:`<button class="btn" id="o-no">取消</button><button class="btn danger" id="o-yes">覆盖并新建</button>`
+    });
+    w.querySelector('#o-no').onclick = closeModal;
+    w.querySelector('#o-yes').onclick = ()=>{ closeModal(); go(); };
+  } else go();
+}
+
+/* =====================================================================
+   绑定
+   ===================================================================== */
+function bindMain(){
+  document.querySelectorAll('[data-ag]').forEach(el=>{
+    el.onclick = ()=>{
+      if(S.over){ toast('本局已经结束，点右下角「回到主菜单」重开一局'); return; }
+      const k = el.dataset.ag;
+      UI.agenda = (UI.agenda === k) ? null : k;
+      render();
+    };
+  });
+  document.querySelectorAll('[data-build]').forEach(el=>{
+    el.onclick = ()=> tryBuild(el.dataset.build);
+  });
+  document.querySelectorAll('[data-pause]').forEach(el=>{
+    el.onclick = ()=>{
+      const p = S.projects.find(x=>x.id===el.dataset.pause && !x.done);
+      if(!p) return;
+      p.paused = !p.paused; p._pauseLeft = p.paused?1:undefined;
+      render();
+    };
+  });
+  document.querySelectorAll('[data-go]').forEach(el=>{
+    el.onclick = (e)=>{ e.preventDefault(); UI.tab = el.dataset.go; render(); };
+  });
+  document.querySelectorAll('[data-exp]').forEach(el=>{
+    el.onclick = ()=> exportReport();
+  });
+  const rs = document.getElementById('ov-restart');
+  if(rs) rs.onclick = ()=>{ S = null; UI.tab='over'; UI.agenda=null; render(); renderSlots(); };
+  document.querySelectorAll('[data-sell]').forEach(el=>{
+    el.onclick = ()=> sellLand(+el.dataset.sell);
+  });
+}
+
+function tryBuild(id){
+  const F = PROJ[id];
+  if(!F) return;
+  if(S.projects.some(p=>p.id===id && !p.done)){ toast('该项目已在建'); return; }
+  if(S.projects.some(p=>p.id===id && p.done)){ toast('该项目已建成'); return; }
+  const net = projNet(F), pb = projPayback(F);
+  const monthly = F.cost/F.months;
+  const kindName = F.kind==='bond'?'专项债券（计入债务，需项目自平衡）':F.kind==='fund'?'政府性基金（土地出让收入）':'一般公共预算（挤占三保）';
+  const verdict = net > 0
+    ? (pb && pb <= 8 ? `<b style="color:var(--green)">账算得过来。</b>${pb.toFixed(1)} 年回本，之后每年净赚 ${fmtW(net)}。但先确认一件事：那 ${fmtW(F.cost)} 从三保里挪出来，短期谁替你兜？`
+       : `<b style="color:var(--gold)">能回本，但慢。</b>回本期 ${pb?pb.toFixed(1):'—'} 年，超过一般任期。做，是给下一任攒家底；不做，这一届的日子会好过一点。`)
+    : `<b style="color:var(--red)">纯支出项目。</b>建成后每年净往里贴 ${fmtW(Math.abs(net))}，没有直接现金流。它的回报只体现在满意度、环境和上级评价上——这笔账要不要做，是价值判断，不是财务判断。`;
+
+  const w = openModal({
+    kicker:'项目测算 · 成本收益分析', title:F.n,
+    body:`<p style="font-size:13px;line-height:1.95;margin:0 0 12px">${F.d}</p>
+      <table class="tb">
+        <tr><td>总投资（资本性支出）</td><td class="r">${fmtW(F.cost)}</td></tr>
+        <tr><td>资金来源</td><td class="r tiny">${kindName}</td></tr>
+        <tr><td>建设期</td><td class="r">${F.months} 个月</td></tr>
+        <tr><td>建设期月均工程款</td><td class="r">${fmtW(monthly)}</td></tr>
+        <tr><td>建成后年维护费（经常性支出）</td><td class="r">${fmtW(F.mnt)}</td></tr>
+        ${F.ret?`<tr><td>年经营净收益 <span class="tiny muted">（已扣运营成本，进${F.retKind==='fund'?'基金账':'一般预算'}）</span></td><td class="r" style="color:var(--green)">+${fmt(F.ret)}</td></tr>`:''}
+        ${F.tax?`<tr><td>年新增税收 <span class="tiny muted">（随企业落地逐步实现）</span></td><td class="r" style="color:var(--green)">+${fmt(F.tax)}</td></tr>`:''}
+        <tr class="sum"><td>年净贡献</td><td class="r" style="color:${net<0?'var(--red)':'var(--green)'}">${(net<0?'-':'+')+fmt(Math.abs(net))}</td></tr>
+        <tr><td>静态投资回收期</td><td class="r">${pb?pb.toFixed(1)+' 年':'不适用（无现金流）'}</td></tr>
+        <tr><td>收益爬坡</td><td class="r">${F.lag?`建成后 ${F.lag} 个月达到满产（前期按 45% 起算）`:'即时满产'}</td></tr>
+        <tr><td>债务率影响</td><td class="r">${F.kind==='bond'?'债务 +'+fmtW(F.cost)+'，债务率约 +'+(F.cost/Math.max(1,comprehensive())*100).toFixed(1)+' 个百分点':'不计入政府债务'}</td></tr>
+      </table>
+      <div class="note" style="margin-top:12px">${verdict}</div>
+      ${(()=>{
+        const sup = SUPPLY[id]; if(!sup) return '';
+        const cur = minsheng().find(x=>x.k===sup[0]); if(!cur) return '';
+        const after = sup[0]==='water' ? Math.min(1.5, cur.cov + sup[1]/100) : Math.min(1.999, (cur.sup + sup[1])/cur.dem);
+        const ok1 = after >= cur.line, ok0 = cur.cov >= cur.line;
+        return `<div class="note" style="margin-top:8px;border-left-color:${ok1?'var(--green)':'var(--gold)'}"><b>对民生底线的影响</b>　${cur.label}：${(cur.cov*100).toFixed(1)}% → <b style="color:${ok1?'var(--green)':'var(--gold)'}">${(after*100).toFixed(1)}%</b>（底线 ${(cur.line*100).toFixed(0)}%）。${ok1&&!ok0?'建成后<b style="color:var(--green)">正好补齐这一项</b>。':(ok1?'继续达标。':(!ok0?'建成了<b style="color:var(--red)">仍然不达标</b>——这一项的缺口比你想象的深，要建就一次建够。':'会掉到线以下，谨慎。'))}</div>`;
+      })()}
+      <div class="note" style="margin-top:8px;border-left-color:var(--gold)"><b>三个陷阱</b>　①<span class="k">配套</span>：经营性项目往往还要修路、通水、通电，配套支出常被漏算；②<span class="k">挤占</span>：一般预算项目先用的是三保的钱，工程一开工就退不回来；③<span class="k">沉没</span>：厂房建好了租不出去，9,800 万就变成一片没人用的建筑。</div>`,
+    wide:true,
+    footer:`<button class="btn" id="b-no">再想想</button><button class="btn primary" id="b-yes">立项</button>`
+  });
+  w.querySelector('#b-no').onclick = closeModal;
+  w.querySelector('#b-yes').onclick = ()=>{
+    closeModal();
+    if(F.kind==='bond'){
+      S.debt.push({n:F.n+' · 专项债', amt:F.cost, rate:3.2, type:'special'});
+      S.log.unshift({m:S.month, t:`发行专项债券 ${fmtW(F.cost)}，用于「${F.n}」。债券要求项目有收益、能自平衡。`, c:''});
+      unlock('debt_sustain');
+    }
+    if(F.kind==='fund'){ S.fund -= F.cost*0.3; }
+    startProject(id, false);
+    calcFiscal(); render();
+    toast('已立项：'+F.n);
+  };
+}
+
+function sellLand(acres){
+  const price = 260, cost = 90;
+  const net = acres * (price - cost);
+  const w = openModal({
+    kicker:'土地出让', title:`挂牌 ${acres} 亩商住用地`,
+    body:`<table class="tb">
+      <tr><td>成交价（估）</td><td class="r">${price} 万元/亩</td></tr>
+      <tr><td>征拆与前期开发成本</td><td class="r">${cost} 万元/亩</td></tr>
+      <tr><td>净收益</td><td class="r">${fmtW(net)}</td></tr>
+      <tr><td>去向</td><td class="r">政府性基金预算</td></tr>
+    </table>
+    <div class="note"><b>注意</b>　这笔钱不是"财政收入"，是<span class="k">把未来若干年的土地租金一次性变现</span>。今年卖得越多，明年可卖的越少，而且新增人口会带来学位、床位、公交的长期支出。</div>`,
+    footer:`<button class="btn" id="l-no">暂缓</button><button class="btn primary" id="l-yes">挂牌出让</button>`
+  });
+  w.querySelector('#l-no').onclick = closeModal;
+  w.querySelector('#l-yes').onclick = ()=>{
+    closeModal();
+    S.fund += net;
+    S.fiscal.landRevY += net;
+    S.politics.sat -= 1.5;
+    S.env.quality -= 0.6;
+    S.log.unshift({m:S.month, t:`出让 ${acres} 亩商住用地，基金账进账 ${fmtW(net)}。`+(S.fiscal.landRevY>40000?'土地收入已占综合财力很大比重。':''), c:''});
+    unlock('land_finance'); unlock('tibout'); calcFiscal(); render();
+  };
+}
+
+function showHelp(){
+  const w = openModal({
+    kicker:'玩法说明', title:'这本账怎么算',
+    wide:true,
+    body:`<div style="font-size:13px;line-height:2;text-align:justify">
+      <p><b>一、你演谁，目标是什么</b>　青川县副县长，分管财政。全县 38 万人、9,000 名财政供养人员。年度考核看七项（自给率、债务率、三保、刚性、环境、满意度、绩效）加办成的事与库款缓冲，满分 100。
+    <br><br><b>晋升路线是五级</b>：副县长（分管财政）→ 县长 → 县委书记 → 市委常委·常务副市长（分管财政）→ 市长。每年 12 月考核一次，够 70 分且三保 ≥ 95%、债务率 &lt; 105%、上级评价 ≥ 52、主要领导 ≥ 48，五条同时满足才提拔；到市长再往上，就没有可提拔的位置了。
+    <br><br><b>每月只能推进一项重点工作</b>，这就是稀缺性——财政学的第一课永远是"钱不够"。
+
+      <p style="margin-top:14px"><b>二、钱从哪来（四本账）</b></p>
+      <table class="tb">
+        <tr><th style="width:130px">账本</th><th>是什么</th></tr>
+        <tr><td><b>一般公共预算</b></td><td>你的"主钱包"。税收 + 一般性转移支付 + 专项转移支付，用来发工资、保运转、保民生。入不敷出就是这个钱包在漏。</td></tr>
+        <tr><td><b>政府性基金</b></td><td>土地出让收入、专项收入。理论上专款专用，实际上是被拿来补主钱包的缺口。卖地是<b>把未来几十年的地租一次性变现</b>。</td></tr>
+        <tr><td><b>债务</b></td><td>平台公司的存量隐性债务 22 亿（利率 5.8%），专项债 6 亿（3.2%）。<b>债务率 = 债务余额 ÷ 综合财力</b>，过 130% 就要被处理。</td></tr>
+        <tr><td><b>国有资产</b></td><td>闲置房产、设备、股权。卖一次少一次，是非税收入的主要来源之一，也是最容易变成"一次性财政"的东西。</td></tr>
+      </table>
+
+      <p style="margin-top:14px"><b>三、钱到哪去（支出刚性从高到低）</b></p>
+      <table class="tb">
+        <tr><th style="width:130px">顺序</th><th>说明</th></tr>
+        <tr><td>① 工资福利</td><td>9,000 人 × 0.85 万/月 ≈ 7,650 万/月。人员只进不出，这是最硬的刚性。</td></tr>
+        <tr><td>② 基本民生</td><td>按人头算的教育、社保、卫健支出，随人口自然增长。</td></tr>
+        <tr><td>③ 机关运转</td><td>办公、水电、差旅、会议。唯一压得动的一块。</td></tr>
+        <tr><td>④ 项目维护</td><td>建成的项目每年都要养。这一行会随着你建的项目越来越多而越来越重。</td></tr>
+        <tr><td>⑤ 债务付息</td><td>只付息不还本。利息欠付会按合同<b>滚进本金</b>，债务自己会长大。</td></tr>
+        <tr><td>⑥ 工程款</td><td>在建项目按月付款。工程一开工，退不回来。</td></tr>
+      </table>
+
+      <p style="margin-top:14px"><b>四、你每月做的决定，落在账上哪一行</b>　这是本作最要紧的一条：</p>
+      <div class="note" style="border-left-color:var(--green)">
+        你选的<b>议程</b>、你在<b>突发事件</b>里做的选择，绝大多数都会立刻改变库款。这些钱不进常规收支，而是记进当月的<b>"非常规收支"</b>台账。<br>
+        月底结算弹窗分四块：<b>常规收入 / 常规支出 / 非常规收支（逐条列出你做的事）/ 对账（期初库款 → 期末库款）</b>。<br>
+        也就是说，<b>你这个月做了什么、花了多少钱、钱从哪来，全部能对上</b>。总览页的「上月这笔账怎么走的」卡片会保留这张对账单。
+      </div>
+
+      <p style="margin-top:14px"><b>五、项目怎么判断值不值得建</b></p>
+      <table class="tb">
+        <tr><th style="width:130px">概念</th><th>怎么用</th></tr>
+        <tr><td>资本性 vs 经常性</td><td>投资是一次性的（资本性支出），维护费是每年都有的（经常性支出）。立项时要看两笔，不是一笔。</td></tr>
+        <tr><td>年净贡献</td><td>= 年经营收益 + 年新增税收 − 年维护费。负数就是纯贴钱项目。</td></tr>
+        <tr><td>静态回收期</td><td>= 总投资 ÷ 年净贡献。经营性项目一般 6–10 年；超过任期，就是给下一任攒家底。</td></tr>
+        <tr><td>机会成本</td><td>同样一笔钱，拿去保三保的收益是"不出事"，拿去建厂房的收益是"每年净回 1,290 万"。选哪个，是价值判断。</td></tr>
+        <tr><td>沉没成本</td><td>厂房建好租不出去，9,800 万就变成一片没人用的建筑。收益爬坡期（建成后 3–12 个月）要预留缓冲。</td></tr>
+      </table>
+      <p style="margin-top:8px">在「项目」页点<b>「测算」</b>，会显示这个项目的完整账：总投资、月付款、年维护、年收益、年税收、年净贡献、回收期、收益爬坡、对债务率的影响，还有三个陷阱提示。</p>
+
+      <p style="margin-top:14px"><b>六、每个数字怎么来的（全部公式，可自己验算）</b>　金额单位：万元。</p>
+      <table class="tb">
+        <tr><th style="width:132px">指标</th><th>算法</th></tr>
+        <tr><td>月度税收</td><td><b>税基 × 综合税负 6.1% ÷ 12 × 景气系数 × 季节因子</b>。全县税基约 <b>247.5 亿元</b>（GDP 加存量资产口径），地方留成后的综合税负约 6.1%，即 <b>每 1 亿元税基，全年产税约 611 万元、每月约 51 万元</b>。景气系数 0.7–1.2（企业信心、投资热度越高越大）。</td></tr>
+        <tr><td>季节因子</td><td>只改变<b>入库节奏</b>，<b>不改变全年总量</b>（各项全年平均为 1）。企业所得税按季预缴，3/6/9/12 月是平月的 2 倍；房产税半年征，5 月、11 月是平月的 4 倍多；增值税随申报期小幅波动。所以「环比上月」会跳，<b>这不是 bug</b>。</td></tr>
+        <tr><td>税收分项</td><td>增值税 42%、企业所得税 18%、个人所得税 8%、房产税及城镇土地使用税 13%、城建税与资源税等 19%。</td></tr>
+        <tr><td>一般公共预算收入</td><td>税收 + 一般性转移支付 + 专项转移支付 + 项目经营收益（一般预算部分）+ 项目新增税收。</td></tr>
+        <tr><td>一般公共预算支出</td><td>工资福利 + 机关运转 + 基本民生 + 项目维护 + 专项业务与对下转移 + 债务付息 + 工程款。</td></tr>
+        <tr><td>财政自给率</td><td>（全年一般公共预算收入 − 转移支付 × 12）÷ 全年支出。<b>年度口径，不用当月数据</b>，不会因为某个月税收多就虚高。</td></tr>
+        <tr><td>刚性支出占比</td><td>（工资 + 运转 + 民生 + 付息）÷ 支出总额。</td></tr>
+        <tr><td>债务率</td><td>债务余额 ÷ 综合财力，综合财力 = 全年一般公共预算收入 + 政府性基金收入。</td></tr>
+        <tr><td>三保保障率</td><td>实际支付 ÷ 应支付。付不出来的部分记缺口，工资、民生欠付会掉满意度并触发问责。</td></tr>
+        <tr><td>民生覆盖率</td><td>现有供给 ÷ 标准需求量。需求量随人口每年增长 0.35%，<b>不投入覆盖率就往下掉</b>；项目建成后供给一次性加上去。</td></tr>
+        <tr><td>项目年净贡献</td><td>年经营收益 + 年新增税收 − 年维护费。<b>负数就是纯贴钱</b>，公益性项目都是负数，它们的回报在满意度和考核分里。</td></tr>
+        <tr><td>静态回收期</td><td>总投资 ÷ 年净贡献。经营性项目一般 6–10 年；超过任期，等于给下一任攒家底。</td></tr>
+      </table>
+
+      <p style="margin-top:16px"><b>七、几条现实的约束（别指望捷径）</b></p>
+      <table class="tb">
+        <tr><th style="width:150px">手段</th><th>现实中的边界</th></tr>
+        <tr><td>跑省厅要钱</td><td>转移支付按<b>因素法</b>分配，年初基本定盘。能争取的只有竞争性专项，而专项盘子<b>一年只动两次，动在哪两个月事先没人告诉你</b>。跑不是本事，<b>看准时机</b>才是。</td></tr>
+        <tr><td>盘活国有资产</td><td>家底有限（初始 2.4 亿），<b>一年最多处置两次</b>——第三次起国资、审计、纪监会追问"怎么每年都在卖家当"，还倒扣上级评价。这是<b>变现</b>，不是<b>收入</b>。</td></tr>
+        <tr><td>非税收入冲刺</td><td>越用越不灵：第 1 次 100%，第 2 次 62%，之后继续衰减；企业信心损失却每次更大。</td></tr>
+        <tr><td>清理存量资金</td><td>部门趴在账上的钱越清越少，第三次基本只剩零头。</td></tr>
+        <tr><td>跑省厅</td><td>每年有两个<b>窗口月</b>（1–10 月里随机，事先不知道）。撞上了，约七成概率拿到 1,200–2,600 万；撞不上，材料收下、<b>没有下文</b>。<b>每跑一次自付差旅接待 1–3 万</b>（钱不多），但<b>白跑一次倒扣上级评价 1.2 分</b>——钱不心疼，关系心疼。瞎跑一年，提拔就没戏了。</td></tr>
+<tr><td>突发事件</td><td>共 <b>60 类</b>，<b>同一年内不会重复</b>，间隔至少 18 个月；你升任后会出现只有县长/书记才会遇到的事。其中有一类专门制造冲突——几个部门同时伸手，钱只够一家，你只能排序。</td></tr>
+<tr><td>税基</td><td>招商、产业项目、税源回流会抬它；税基侵蚀、企业外迁会削它。<b>它不是现金</b>，但决定下个月起能收多少税——月结弹窗里会告诉你这个月变厚了还是变薄了。</td></tr>
+<tr><td>民生底线</td><td>学位、床位、养老床位、供水四项，进度条在「总览」页顶部，<b>随时能看</b>，不达标当场标红。立项时「测算」会告诉你建成后能把这个指标抬到多少。</td></tr>
+      </table>
+
+      <p style="margin-top:16px"><b>八、考核怎么打分（全公开，没有隐藏条款）</b></p>
+      <table class="tb">
+        <tr><th style="width:130px">考核项</th><th style="width:56px" class="r">权重</th><th>算法</th></tr>
+        <tr><td>财政自给率</td><td class="r">24</td><td class="small">(自给率 − 30%) ÷ 35% → 30% 得 0 分，65% 满分</td></tr>
+        <tr><td>债务率</td><td class="r">24</td><td class="small">(170% − 债务率) ÷ 80% → 170% 得 0 分，90% 满分</td></tr>
+        <tr><td>三保保障率</td><td class="r">18</td><td class="small">保障率 × 18，欠一分扣一分</td></tr>
+        <tr><td>刚性支出占比</td><td class="r">10</td><td class="small">(88% − 刚性) ÷ 18% → 88% 得 0 分，70% 满分</td></tr>
+        <tr><td>环境 / 满意度 / 绩效</td><td class="r">8×3</td><td class="small">各按 (当前值 − 40 或 45) ÷ 40 或 45 折算</td></tr>
+        <tr><td>办成的事</td><td class="r">6</td><td class="small">建成项目每项 2 分，最多算 3 个</td></tr>
+        <tr><td>库款缓冲</td><td class="r">4</td><td class="small">(库款 − 6,000) ÷ 24,000 → 3 亿满分</td></tr>
+        <tr><td>扣分项</td><td class="r">−4~−5</td><td class="small">突击花钱 −4、税基侵蚀 −5、账外支出 −4</td></tr>
+      </table>
+      <p style="margin-top:8px">等级：<b>A ≥ 82，B ≥ 70，C ≥ 55，D &lt; 55</b>。<b>提拔</b>要三条同时满足：总分 ≥ 70、三保 ≥ 95%、债务率 &lt; 105%。<b>免职</b>触一条即免：三保 &lt; 80%、债务率 &gt; 130%、总分 &lt; 48。</p>
+      <p style="margin-top:10px"><b>政治账也计分。</b>上级评价 ≥ 60 加 3 分、&lt; 40 扣 4 分；主要领导 ≥ 60 加 2 分、&lt; 35 扣 5 分；班子关系 &lt; 40 扣 3 分；信访压力 &gt; 70 扣 4 分。<b>提拔</b>还要求上级评价 ≥ 52、主要领导 ≥ 48——钱管得再好，上面不认也不行，这是现实。<b>责任档案</b>按 0.06×严重度 + 0.03×拖延年数 累计成倒查概率，年底抽一次，命中扣 12 分。</p>
+      <div class="note"><b>在哪看</b>　「考核」页每月都在算"如果现在就是年底"的模拟分，九项逐条列出当前值、得分、满分和提升办法；年终结算弹窗用的是同一份计算。改一个政策，回这张表，看哪根条在动。</div>
+
+      <p style="margin-top:16px"><b>九、民生底线（硬考核）</b></p>
+      <table class="tb">
+        <tr><th style="width:150px">指标</th><th class="r" style="width:70px">达标线</th><th>供给从哪来</th></tr>
+        <tr><td>义务教育学位</td><td class="r">95%</td><td class="small">新区初中 2,400、中心小学 1,500、幼儿园 1,200、学位挖潜 1,200。需求 = 人口 × 1,450</td></tr>
+        <tr><td>医疗床位</td><td class="r">86%</td><td class="small">县医院住院楼 600、乡镇卫生院 900、社区卫生中心 250。需求 = 人口 × 500</td></tr>
+        <tr><td>养老床位</td><td class="r">80%</td><td class="small">养老服务中心 300。需求 = 60 岁以上人口的 3.5%</td></tr>
+        <tr><td>供水保障率</td><td class="r">95%</td><td class="small">初始 88%，供水一体化 +6、农村饮水 +2</td></tr>
+      </table>
+      <p style="margin-top:8px">每有 1 项不达标 <b>扣 2.5 分</b>（最多 10 分），而且它是<b>约束性指标</b>：欠 1–2 项等级封顶 B，欠 3 项及以上封顶 C，欠 2 项以上<b>不能提拔</b>。人口每年自然增长 0.35%，需求自己往上走——<b>民生投入停一年，覆盖率就掉一年</b>。这就是公共品供给的刚性。</p>
+
+      <p style="margin-top:16px"><b>十、每月收支怎么对账</b></p>
+      <p style="margin-top:6px">「预算」页的收入表和支出表都带<b>环比上月</b>一列，逐行显示这个月比上个月多了多少、少了哪一笔。表里的口径已经统一：<b>建成项目的经营收益、新增税源、维护费都在表内</b>，与月结弹窗一致。基金类项目（厂房、园区）的收益不进这张表，它进「政府性基金余额」——两本账本来就是分开的。</p>
+
+      <p style="margin-top:14px"><b>十一、存档</b>　每月自动保存在本机浏览器，三个存档位互不干扰。换电脑或清缓存会丢档。</p>
+      </div>
+      <div class="note"><b>第一件事</b>　先翻「预算」页看结构诊断：自给率低于 40% 就是"吃饭财政"，几乎没有建设能力；刚性支出超过 80%，说明调结构空间很小。这种财政谈"大项目"，本质上是在借未来。</div>`,
+    footer:`<button class="btn primary" id="h-ok">知道了</button>`
+  });
+  w.querySelector('#h-ok').onclick = closeModal;
+}
+
+/* =====================================================================
+   启动
+   ===================================================================== */
+/* 有些站点徽标是脚本后注入的，CSS 抓不到，这里按"固定在右下角"的特征清一遍 */
+function killNetlifyBadge(){
+  try{
+    document.querySelectorAll('#nl-badge-frame,#nl-hud-frame').forEach(el=>el.remove());
+    document.querySelectorAll('#netlify-badge,.netlify-badge,[class*="netlify-badge"],[id*="netlify-badge"]')
+      .forEach(el=>el.remove());
+    document.querySelectorAll('a[href*="netlify.com"]').forEach(el=>{
+      if(!el.closest('.card,.modal')) el.remove();
+    });
+  }catch(e){}
+}
+/* 徽标脚本是 async 注入的，可能晚于本文件执行——挂个观察器，出现即清 */
+(function watchNetlifyBadge(){
+  const tick = ()=>{ try{ document.querySelectorAll('#nl-badge-frame,#nl-hud-frame').forEach(e=>e.remove()); }catch(e){} };
+  tick();
+  try{ new MutationObserver(tick).observe(document.body||document.documentElement,{childList:true}); }catch(e){}
+  setInterval(tick, 2000);
+})();
+
+function init(){
+  UI.slot = null;
+  renderSlots();
+  $('btn-new').onclick = startNew;
+  $('in-name').addEventListener('keydown', e=>{ if(e.key==='Enter') startNew(); });
+  $('in-place').addEventListener('keydown', e=>{ if(e.key==='Enter') startNew(); });
+  $('btn-save').onclick = ()=>{
+    if(!S) return;
+    if(saveSlot(S.slot||1, S)) toast('已保存到第 '+(S.slot||1)+' 位存档');
+    else toast('保存失败：浏览器存储不可用');
+  };
+  $('btn-next').onclick = ()=>{
+    if(S && S.over){ S = null; UI.tab='over'; render(); renderSlots(); return; }
+    nextMonthClick();
+  };
+  $('btn-help').onclick = ()=> showHelp();
+  // 键盘：空格/回车推进
+  document.addEventListener('keydown', e=>{
+    if(!S || S.over) return;
+    if(!$('modalwrap').classList.contains('hidden')) return;
+    if(e.key==='Enter' && (e.metaKey||e.ctrlKey)) nextMonthClick();
+  });
+  render();
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
